@@ -1,0 +1,44 @@
+{
+ "verdict": "PASS",
+ "pass_n": 9,
+ "check_n": 9,
+ "gates": [
+  [
+   "判据全绿",
+   true
+  ],
+  [
+   "两张参考图入库",
+   true
+  ],
+  [
+   "50 点剖面哈希一致",
+   true
+  ],
+  [
+   "封闭曲面与自检",
+   true
+  ],
+  [
+   "SVG 纯矢量且线段数一致",
+   true
+  ],
+  [
+   "页面零外链且四档齐备",
+   true
+  ],
+  [
+   "旋转交互实测",
+   true
+  ],
+  [
+   "移动端与控制台",
+   true
+  ],
+  [
+   "复现链确定性（geom/svg/html md5 不变）",
+   true
+  ]
+ ],
+ "deterministic": true
+}

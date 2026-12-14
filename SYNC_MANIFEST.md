@@ -1,13 +1,13 @@
-# 同步清单 · v1.5
+# 同步清单 · v2.0（压手杯新版并行线）
 
-共 **59** 文件。
+共 **87** 文件。
 
 | 文件 | 字节 | SHA-256(16) |
 | --- | --- | --- |
 | `.gitignore` | 43 | 4ab6d9ae74f54800 |
-| `CHANGELOG.md` | 8819 | 925eea2f0d0f1002 |
+| `CHANGELOG.md` | 10353 | dc9f35a3e2ff42d9 |
 | `LICENSE` | 381 | 84480c921ce56b04 |
-| `README.md` | 8052 | 759000544b2001d5 |
+| `README.md` | 8951 | be5c95593ae245de |
 | `archive/v1.0_纯颜色分区_geom.json` | 1905 | 51e08fe29ca30726 |
 | `archive/v1.3_平口_geom.json` | 1903 | 95c5340f7c135c98 |
 | `archive/v1.4_薄圆唇5环_geom.json` | 1941 | fe457312c6e89bef |
@@ -24,10 +24,38 @@
 | `assets/verify.json` | 1171 | 2b98c12cfeeb565d |
 | `assets/真言品茗杯_完整拓扑线框四视图.png` | 136467 | 9f11d0beca7336e6 |
 | `assets/真言品茗杯_完整拓扑线框四视图.svg` | 2708787 | 7830e1fd81983135 |
-| `assets/真言品茗杯_对照板.png` | 591335 | 453e70a841228626 |
+| `assets/真言品茗杯_对照板.png` | 591334 | 9b3217870bdd3660 |
 | `assets/真言品茗杯_展开线稿三维.html` | 2416213 | 07b0b125994b3b63 |
 | `assets/真言品茗杯_手感磨砂区专页.png` | 478353 | 385c76d92f24e5f5 |
 | `assets/般若真言杯_三视图.png` | 115900 | 03844da81f39e915 |
+| `cases/yashou/assets/yashou_eval.json` | 2185 | 7700878adf306a29 |
+| `cases/yashou/assets/yashou_gate.json` | 532 | f31170e2cfc1e638 |
+| `cases/yashou/assets/yashou_geom.json` | 1435118 | 3fafcd89f8e920ff |
+| `cases/yashou/assets/yashou_measure.json` | 3871 | d250331da8493f6b |
+| `cases/yashou/assets/yashou_topo_edges.json` | 333023 | fd7ec4865a124dbf |
+| `cases/yashou/assets/yashou_topo_views.json` | 638 | c87540c0b32f66e9 |
+| `cases/yashou/assets/yashou_verify.json` | 840 | 2ccad58320cb878b |
+| `cases/yashou/assets/压手杯_完整拓扑线框四视图.png` | 125422 | 672366836baa8957 |
+| `cases/yashou/assets/压手杯_完整拓扑线框四视图.svg` | 2710646 | 4008dea7f8e31a08 |
+| `cases/yashou/assets/压手杯_对照板.png` | 562333 | e734ad50e1602e1e |
+| `cases/yashou/assets/压手杯_新版.html` | 1781404 | eaa6afdcbb1c7b0c |
+| `cases/yashou/assets/压手杯_线稿三视图.png` | 58210 | 5f6ac896e5a2aa0d |
+| `cases/yashou/docs/screenshots/shot_cull.png` | 277355 | 2ad7b5ed3803d8c7 |
+| `cases/yashou/docs/screenshots/shot_ref.png` | 210931 | 39f7187163aa83a9 |
+| `cases/yashou/docs/screenshots/shot_rotated.png` | 293348 | e4aaa2247ff452ff |
+| `cases/yashou/docs/screenshots/shot_solid.png` | 133363 | 4e27429bf1fe9eb2 |
+| `cases/yashou/docs/screenshots/shot_topo4.png` | 174070 | 926d6807ecfbeaec |
+| `cases/yashou/docs/screenshots/shot_wire.png` | 556456 | fe9d81def5845f08 |
+| `cases/yashou/docs/screenshots/shot_wire3d.png` | 270560 | de2f219b2faea698 |
+| `cases/yashou/docs/压手杯新版复刻.md` | 4472 | 2f56622882a713f8 |
+| `cases/yashou/reference/压手杯_曲面网格线框.png` | 72439 | b3915134dd851b7a |
+| `cases/yashou/reference/压手杯_青白釉成品.png` | 47851 | e80d7906f630be69 |
+| `cases/yashou/scripts/build_yashou.py` | 7898 | 277a47f1a59d9c55 |
+| `cases/yashou/scripts/build_yashou_html.py` | 16603 | b5b4681aa844ae52 |
+| `cases/yashou/scripts/make_yashou_images.py` | 4062 | fbe31896ebdda9cc |
+| `cases/yashou/scripts/measure_yashou.py` | 5765 | ab879b1e09fc9b41 |
+| `cases/yashou/scripts/topo_yashou.py` | 9318 | c5a9dd714d3768f4 |
+| `cases/yashou/scripts/verify_yashou.py` | 7531 | 94f82c7a3d3b0b8c |
 | `docs/01-读数与口径.md` | 1385 | ab07268c72f77afd |
 | `docs/02-手感磨砂区与非镂空裁决.md` | 1909 | 08aa8d77c24004ce |
 | `docs/03-方法与边界.md` | 1535 | 8a4e7936c4267bd1 |
@@ -36,7 +64,7 @@
 | `docs/06-整杯矢量完整拓扑线框四视图.md` | 3741 | a10288fbb1213633 |
 | `docs/07-线稿三维自由旋转.md` | 3119 | 8777c44c5f2f9c29 |
 | `docs/08-杯口升级复刻.md` | 3952 | 3ae18ed190ba7b16 |
-| `docs/09-杯口圆滑卷边复刻.md` | 4050 | f60a5f15f1b44f01 |
+| `docs/09-杯口圆滑卷边复刻.md` | 4050 | a7141990548c9372 |
 | `docs/screenshots/shot_contour.png` | 255481 | 89a88b523203e84f |
 | `docs/screenshots/shot_matte.png` | 217373 | ff90d3c9a6a16711 |
 | `docs/screenshots/shot_mobile.png` | 122998 | 8a6d4b5ec99ea462 |
@@ -58,7 +86,7 @@
 | `scripts/build_html.py` | 38605 | cb12aab49e652984 |
 | `scripts/eval_cup.py` | 17330 | a7511f3374d47c03 |
 | `scripts/haptic_arc.py` | 11532 | e8fa1dccd2011bb1 |
-| `scripts/make_images.py` | 6793 | f70dd5924a953b22 |
+| `scripts/make_images.py` | 6793 | 612f6f5bd660ceb7 |
 | `scripts/measure_cup.py` | 7920 | 7411f082fbff9ded |
 | `scripts/measure_rim.py` | 9225 | f72e50fb968c4308 |
 | `scripts/topo_views.py` | 12634 | 8585dc3b0e4f420e |
