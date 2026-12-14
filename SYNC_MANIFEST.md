@@ -11,7 +11,7 @@
 | `archive/被否稿_镂空假设.md` | 829 | c404085cea1fe647 |
 | `assets/cup_measure.json` | 3794 | 1fae8380e66ee6f5 |
 | `assets/eval.json` | 3125 | f467c9f02d7119e8 |
-| `assets/gate.json` | 1729 | ad08589d09537512 |
+| `assets/gate.json` | 1729 | 25ca58d1838b2f55 |
 | `assets/geom.json` | 1105651 | e9d592c0f65ec391 |
 | `assets/verify.json` | 649 | 0da5176ad3ca0281 |
 | `assets/真言品茗杯_对照板.png` | 465571 | 7dbab70f922b7542 |
@@ -31,7 +31,7 @@
 | `scripts/_paths.py` | 507 | 98aad51f6393ce89 |
 | `scripts/build_cup.py` | 10681 | 342438c3b2b36f2a |
 | `scripts/build_html.py` | 15899 | ffe118b17a17ac9f |
-| `scripts/eval_cup.py` | 6898 | e79cad422f169bb1 |
+| `scripts/eval_cup.py` | 6958 | 00831100220de0d8 |
 | `scripts/make_images.py` | 4946 | 8126cfc73fa00dcd |
 | `scripts/measure_cup.py` | 7920 | 7411f082fbff9ded |
 | `scripts/verify.js` | 2196 | a538e87c63e58037 |
