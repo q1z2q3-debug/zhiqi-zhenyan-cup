@@ -29,6 +29,7 @@ D = dict(V=V, faces=G["faces"], topo=G["topo"], matte=G["matte_faces"],
          theta_h=G["matte"]["theta_h"], y_h=G["matte"]["y_h"], y_c=G["matte"]["y_c"],
          r_mean=G["r_mean"], seam=G["seam_theta"],
          dish=G["dish_depth"], haptic=G["haptic"], instances=G["instances"],
+         rim=G["rim"], wall=G["wall"], rimM=json.load(open(os.path.join(ASSETS, "rim_measure.json"))),
          topo_edges=(lambda t: dict(edges=t["edges"], mbound=t["mbound"], E=t["E"],
                                     levels=t["levels"], views=t["views"]))(
              json.load(open(os.path.join(ASSETS, "topo_edges.json")))),
@@ -70,7 +71,7 @@ button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 <div id="top">
  <button data-m="solid" class="on">① 三维釉面</button><button data-m="wire">② 线稿三视</button>
  <button data-m="unfold">③ 展开长卷</button><button data-m="pair">④ 双杯并置</button><button data-m="topo4">⑤ 完整拓扑四视图</button><button data-m="wire3d">⑥ 线稿三维·可旋转</button><button id="bRef">P 参考衬底</button>
- <button id="bFull">F 完整/抽稀线</button><button id="bSpin">R 自转</button><button id="bCull">Q 剔背面</button>
+ <button data-m="rim">⑦ 杯口复刻专页</button><button id="bFull">F 完整/抽稀线</button><button id="bSpin">R 自转</button><button id="bCull">Q 剔背面</button>
  <button id="bM">M 磨砂高亮</button><button id="bPanel">? 判据与口径</button>
 </div>
 <div id="hud"></div><div id="foot"></div><div id="panel"></div>
@@ -123,10 +124,14 @@ function softRender(VV,dx,matteOn,insList){
          (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])];
   var L=Math.hypot(n[0],n[1],n[2])||1;n=[n[0]/L,n[1]/L,n[2]/L];
   var depth=(a[2]+b[2]+c[2])/3,lam=Math.max(0,n[0]*.42+n[1]*.66+n[2]*.55);
-  if(n[2]<-0.02)continue; /* 背面剔除 */
-  arr.push([depth,i,lam]);}
+  var isInner=i>=G.rim.inner_face_start,isRim=i>=G.rim.face_start&&!isInner;
+  if(n[2]<-0.02)continue; /* 朝 +z 才可见；杯内远侧内壁由此自然从口沿露出 */
+  /* 内壁作最底层：先画、被外壁覆盖，只在口沿开口处露出渐暗内壁 */
+  arr.push([isInner?-1e6:depth,i,lam]);}
  arr.sort(function(x,y){return x[0]-y[0];});
  for(var j=0;j<arr.length;j++){var i=arr[j][1],lam=arr[j][2],f=fs[i];
+  /* 按当前面重算，不沿用构造循环里 var 的函数作用域残留 */
+  var isInner=i>=G.rim.inner_face_start,isRim=i>=G.rim.face_start&&!isInner;
   var matte=matteOn&&mf[i]===1;
   /* 磨砂哑光：按椭圆归一距离柔和淡出，避免硬边深块被误读成开孔 */
   var t=1.0;
@@ -134,8 +139,17 @@ function softRender(VV,dx,matteOn,insList){
    if(uv)t=Math.max(0,1-Math.sqrt((uv[0]/G.theta_h)*(uv[0]/G.theta_h)
         +((uv[1]-G.y_c)/G.y_h)*((uv[1]-G.y_c)/G.y_h)));}
   var v=matte?(0.80+lam*.16-t*.14):(.82+lam*.18);
-  var rgb=matte?[Math.round(236*v-t*(26+lam*9)),Math.round(233*v-t*(27+lam*9)),Math.round(226*v-t*(30+lam*9))]
-               :[Math.round(246*v),Math.round(243*v),Math.round(237*v)];
+  var rgb;
+  if(isInner){ /* 内壁渐暗：由口沿往杯底，模拟成品图 193→150 的曲面明暗 */
+   var yy=(G.V[f[0]][1]+G.V[f[1]][1]+G.V[f[2]][1])/3;
+   var dep=Math.max(0,Math.min(1,(1.018-yy)/.34));
+   var iv=.90-.26*dep+lam*.06;
+   rgb=[Math.round(224*iv),Math.round(221*iv),Math.round(214*iv)];}
+  else if(isRim){ /* 薄圆唇：口沿亮边 */
+   var rv=.94+lam*.10;
+   rgb=[Math.round(250*rv),Math.round(248*rv),Math.round(243*rv)];}
+  else if(matte)rgb=[Math.round(236*v-t*(26+lam*9)),Math.round(233*v-t*(27+lam*9)),Math.round(226*v-t*(30+lam*9))];
+  else rgb=[Math.round(246*v),Math.round(243*v),Math.round(237*v)];
   ctx.fillStyle='rgb('+Math.min(255,rgb[0])+','+Math.min(255,rgb[1])+','+Math.min(255,rgb[2])+')';
   ctx.beginPath();ctx.moveTo(P[f[0]][0],P[f[0]][1]);
   for(var q=1;q<f.length;q++)ctx.lineTo(P[f[q]][0],P[f[q]][1]);
@@ -262,6 +276,62 @@ function drawPair(){
  ctx.fillStyle=INK2;ctx.font='13px "WenQuanYi Micro Hei",serif';
  rows.forEach(function(t,i){ctx.fillText('· '+t,rx,ry+44+i*24);});
 }
+/* ---- ⑦ 杯口复刻专页：两图局部 + 子午线新旧对照 + 读数表 ---- */
+function drawRim(){
+ ctx.fillStyle='#fbf9f2';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=INK;ctx.textAlign='center';ctx.font='26px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('杯口升级复刻 · 薄圆唇 ＋ 微外撇 ＋ 渐暗内壁',W/2,44);
+ ctx.fillStyle=INK2;ctx.font='14px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('线描稿与 AI 成品图逐行实测 ｜ 50 点主体剖面不动，只追加 5 环唇缘 ｜ 同一封闭曲面',W/2,70);
+ ctx.textAlign='left';
+ var cw=(W-90)/2,ch=Math.min(H*.36,300),cy=96;
+ /* 左：线描稿口沿裁切；右：成品图口沿裁切 */
+ [['line','线描稿 · 口沿扁椭圆（前后缘弧）'],['photo','AI 成品图 · 双亮峰薄唇 + 渐暗内壁']].forEach(function(o,i){
+  var im=IMGEL[o[0]];if(!im||!im.complete||!im.naturalWidth)return;
+  var x=30+i*(cw+30),frac=o[0]==='line'?[.10,.44,.82,.62]:[.08,.40,.90,.55];
+  var sx=im.naturalWidth*frac[0],sy=im.naturalHeight*frac[1],sw=im.naturalWidth*(frac[2]-frac[0]),sh=im.naturalHeight*(frac[3]-frac[1]);
+  var sc=Math.min(cw/sw,ch/sh),dw=sw*sc,dh=sh*sc;
+  ctx.drawImage(im,sx,sy,sw,sh,x+(cw-dw)/2,cy+(ch-dh)/2,dw,dh);
+  ctx.strokeStyle=LINE;ctx.strokeRect(x,cy,cw,ch);
+  ctx.fillStyle=INK;ctx.font='15px "WenQuanYi Micro Hei",serif';ctx.textAlign='center';
+  ctx.fillText(o[1],x+cw/2,cy+ch+22);ctx.textAlign='left';});
+ /* 中：子午线剖面新旧对照 */
+ var by=cy+ch+46,bh=Math.min(H*.30,230),bw=W-60;
+ ctx.fillStyle='#fbf9f2';ctx.fillRect(30,by,bw,bh);ctx.strokeStyle=LINE;ctx.strokeRect(30,by,bw,bh);
+ ctx.fillStyle=INK2;ctx.font='13px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('θ=0 子午线剖面（横向放大示意）· 旧平口（虚线，被否稿）→ v1.4 薄圆唇（赭实线）｜内壁随唇内折可见',42,by+20);
+ var rlo=.265,rhi=.355,ylo=.93,yhi=1.032;
+ var px=function(r){return 30+bw*.06+(r-rlo)/(rhi-rlo)*bw*.86;},
+     py=function(y){return by+bh-20-(y-ylo)/(yhi-ylo)*(bh-40);};
+ /* 主体外壁末段参考（虚线） */
+ ctx.strokeStyle='rgba(58,96,122,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.beginPath();
+ ctx.moveTo(px(G.rim.r1),py(1.0));ctx.lineTo(px((G.rim.r1-G.wall)),py(1.0));ctx.stroke();ctx.setLineDash([]);
+ /* 唇缘环 */
+ ctx.strokeStyle=ACC;ctx.lineWidth=2.6;ctx.beginPath();
+ ctx.moveTo(px(G.rim.r1),py(1.0));
+ G.rim.rings.forEach(function(q){ctx.lineTo(px(q[0]),py(q[1]));});
+ ctx.lineTo(px((G.rim.r1-G.wall)),py(1.0));ctx.stroke();
+ /* 内壁下收示意 */
+ ctx.strokeStyle='rgba(120,118,112,.7)';ctx.lineWidth=1.4;ctx.beginPath();
+ ctx.moveTo(px(G.rim.r1-.045),py(1.0));ctx.lineTo(px(G.rim.r1-.045),py(.935));ctx.stroke();
+ ctx.fillStyle=ACC;ctx.font='12px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('H='+G.rim.h+' ｜ 外撇 '+G.rim.flare+' ｜ 5 环 C¹ 跳变 '+G.rim.c1_jump,42,by+bh-10);
+ /* 右：读数表 */
+ var ry=by+bh+34;
+ if(ry<H-80){
+  ctx.fillStyle=INK;ctx.font='16px "WenQuanYi Micro Hei",serif';
+  ctx.fillText('可复算读数（R 实测 / I 推定分列）',30,ry);
+  var rows=[
+   'R 口沿椭圆宽 '+G.rim.line.ellipse_w+' px ｜ 弧高 '+G.rim.line.ellipse_h+' px ｜ 口/腹 '+G.rim.line.ratio_mouth_belly,
+   'R 成品图后缘唇高光 y'+G.rim.photo.back_lip_y+' / 前缘 y'+G.rim.photo.front_lip_y+' ｜ 椭圆弧高 '+G.rim.photo.ellipse_arc_unit,
+   'R 内壁可见深度 '+G.rim.photo.inner_depth_unit+' ｜ 渐暗斜率 '+G.rim.photo.inner_slope+' ｜ 亮边 '+G.rim.photo.lip_bright_unit,
+   'I 唇上伸 '+G.rim.h+' ｜ 微外撇 '+G.rim.flare+' ｜ 追加 '+G.rim.k+' 环 ｜ 唇顶 y '+G.rim.y_max,
+   'A 不改 50 点剖面（sha16 '+G.rim.profile50_sha16+'）｜ 与凹弧域不重叠 ｜ χ 2 · g 0 · 边界 0',
+  ];
+  ctx.fillStyle=INK2;ctx.font='13px "WenQuanYi Micro Hei",serif';
+  rows.forEach(function(t,i){ctx.fillText('· '+t,30,ry+26+i*22);});
+ }
+}
 /* ---- ⑥ 线稿三维：同一份完整边集做实时旋转投影（自由旋转，无实体填充） ---- */
 function drawWire3D(){
  var E=wireFull?G.topo_edges.edges:G.topo,MB=G.topo_edges.mbound;
@@ -382,7 +452,7 @@ function drawRef(){
 }
 function draw(){
  ctx.clearRect(0,0,W,H);drawRef();
- if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else if(mode==='pair')drawPair();else if(mode==='topo4')drawTopo4();else if(mode==='wire3d')drawWire3D();else drawUnfold();
+ if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else if(mode==='pair')drawPair();else if(mode==='topo4')drawTopo4();else if(mode==='wire3d')drawWire3D();else if(mode==='rim')drawRim();else drawUnfold();
  ctx.fillStyle=INK;ctx.font='17px "WenQuanYi Micro Hei",serif';ctx.textAlign='left';
  ctx.fillText('真言（咒）品茗杯 · 手持弧形手感磨砂',14,44);ctx.textAlign='left';
  var hud=document.getElementById('hud');
@@ -392,8 +462,8 @@ function draw(){
   +' ｜ 高/杯高 '+G.meta.measure.ellipse.frac_h.toFixed(4)+' ｜ 接缝比 '+SR.ratio.toFixed(3)
   +'<br>手持弧：凹深 '+G.dish.toFixed(3)+' ｜ 接触弧长 '+G.haptic.contact_arc.toFixed(4)
   +' ｜ 偏角 p95 '+G.adopted.normal_dev_p95.toFixed(2)+'° ｜ 裁决 '+G.adopted.verdict;
- document.getElementById('hud').style.display=(mode==='pair'||mode==='topo4'||mode==='wire3d')?'none':'block';
- document.getElementById('foot').textContent='六档：展开／线稿／三维／双杯／拓扑四视／线稿三维可旋转 ｜ 拖拽自由旋转 · 滚轮缩放 · P 衬底 · M 赭线 · 1–6 切档'
+ document.getElementById('hud').style.display=(mode==='pair'||mode==='topo4'||mode==='wire3d'||mode==='rim')?'none':'block';
+ document.getElementById('foot').textContent='七档：展开／线稿／三维／双杯／拓扑四视／线稿三维／杯口复刻 ｜ 拖拽自由旋转 · 滚轮缩放 · 1–7 切档'
   +' ｜ ⑤ 滚轮缩放/平移 · 0 复位 · ⑥ F 完整/抽稀 · R 自转 · Q 剔背面 · C 切 L/R 杯 · 零外链 · 断网可开 · 铭文只叠加 · 读数来自 AI 生成图/线描稿，非实物取样';
 }
 /* ---- 交互 ---- */
@@ -423,6 +493,9 @@ document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
    +'｜壁厚余量 '+G.haptic.wall_margin.toFixed(4)+'｜共曲面残差 '+G.haptic.co_residual.toExponential(1)+'</td></tr>'
  +'<tr><td>扰动裁决</td><td>8 候选采纳 1 否决 7；明暗等价偏角 '+G.adopted.lambert_deg+'°，几何项限 '+G.adopted.limit_deg+'°（哑光吸光占大头）</td></tr>'
  +'<tr><td>双杯并置</td><td>左 L 光面（未变形顶点解析反推）/ 右 R 凹弧成品网格，共用同一剖面与拓扑</td></tr>'
+ +'<tr><td>杯口复刻</td><td>薄圆唇 5 环追加（H='+G.rim.h+' / 外撇 '+G.rim.flare+'），内壁渐暗可见；'
+   +'R 级双亮峰 y'+G.rim.photo.back_lip_y+'/'+G.rim.photo.front_lip_y+'、内壁深度 '+G.rim.photo.inner_depth_unit
+   +'；50 点剖面哈希 '+G.rim.profile50_sha16+' 未变</td></tr>'
  +'<tr><td>线稿三维·可旋转</td><td>同一份完整/抽稀边集在 rot(yaw,pitch) 下实时投影，拖拽自由旋转、滚轮缩放、R 自转、F 切完整·抽稀、M 赭线、Q 剔背面；纯线稿无实体填充</td></tr>'
  +'<tr><td>完整拓扑四视图</td><td>正/侧/俯/轴测四格，'+G.topo_edges.E+' 条唯一面边逐视全画（'+G.topo_meta.n_segments+' 线段），'
    +'深度五档色阶，磨砂边界 '+G.topo_meta.n_mbound+' 条赭色单列；矢量主交付为独立 SVG（'+G.topo_meta.svg_bytes+' 字节）</td></tr>'
@@ -433,7 +506,7 @@ document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
  +'<tr><td>铭文</td><td>只作叠加层，不进网格；「大明咒／無上咒」图28 未见，标 I 级存疑</td></tr>'
  +'<tr><td>边界</td><td>AI 生成图非实物取样，不宣称开模尺寸；被否稿（镂空假设）另库留痕</td></tr></table>';
 addEventListener('keydown',function(e){var k=e.key.toLowerCase();
- if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');else if(k==='4')setMode('pair');else if(k==='5')setMode('topo4');else if(k==='6')setMode('wire3d');
+ if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');else if(k==='4')setMode('pair');else if(k==='5')setMode('topo4');else if(k==='6')setMode('wire3d');else if(k==='7')setMode('rim');
  else if(k==='p')document.getElementById('bRef').click();else if(k==='m')document.getElementById('bM').click();
  else if(k==='?')document.getElementById('bPanel').click();else if(k==='c'){cup=cup==='R'?'L':'R';draw();}else if(k==='0'){topoZoom=1;topoPX=topoPY=0;yaw=0;pitch=.10;zoom=1;draw();}
  else if(k==='f')document.getElementById('bFull').click();else if(k==='r')document.getElementById('bSpin').click();else if(k==='q')document.getElementById('bCull').click();});
@@ -443,4 +516,4 @@ draw();loop();
 html = (TPL.replace("__GEO__", json.dumps(D, ensure_ascii=False, separators=(",", ":")))
            .replace("__IMG__", json.dumps(IMG, ensure_ascii=False)))
 open(OUT, "w", encoding="utf-8").write(html)
-print("HTML", OUT, os.path.getsize(OUT), "bytes · 六档 · 零外链 · 磨砂面片", len(G["matte_faces"]))
+print("HTML", OUT, os.path.getsize(OUT), "bytes · 七档 · 零外链 · 磨砂面片", len(G["matte_faces"]))

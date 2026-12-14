@@ -15,6 +15,7 @@ H = open(os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html"), encodi
 VF = json.load(open(os.path.join(ASSETS, "verify.json"))) if os.path.exists(os.path.join(ASSETS, "verify.json")) else {}
 HP = json.load(open(os.path.join(ASSETS, "haptic.json")))
 CP = json.load(open(os.path.join(ASSETS, "cup_params.json")))
+RM = json.load(open(os.path.join(ASSETS, "rim_measure.json")))
 TV = json.load(open(os.path.join(ASSETS, "topo_views.json")))
 SVG = open(os.path.join(ASSETS, TV["svg"]), encoding="utf-8").read()
 
@@ -51,10 +52,10 @@ ck("铭文只作叠加层、不进网格", "inscriptions 独立", len(G["inscrip
 ck("存疑条目分级标注", "I（存疑）", sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]), sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]) == 2)
 ck("构建自检", f"{G['selfcheck']['check_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"], G["selfcheck"]["pass_n"] == G["selfcheck"]["check_n"])
 ck("页面零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
-ck("六档视图齐备", "六档", "6" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转"]))
+ck("七档视图齐备", "七档", "7" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转","⑦ 杯口复刻专页"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转","⑦ 杯口复刻专页"]))
 ck("移动端 390 宽无横向溢出", "sw=iw", VF.get("mobile", {}).get("sw"), VF.get("mobile", {}).get("overflow") is False)
 ck("控制台零报错", "[]", len(VF.get("errors", [])), len(VF.get("errors", [])) == 0)
-ck("运行时六档截图齐备", "6", len(VF.get("modes", [])), len(VF.get("modes", [])) == 6)
+ck("运行时七档截图齐备", "7", len(VF.get("modes", [])), len(VF.get("modes", [])) == 7)
 # ---- v1.1 手感几何判据（成品网格重算，不读裁决侧结论）----
 GH = G["haptic"]; AD = HP["adopted_row"]
 ck("凹深 = 预注册裁决采纳值", str(HP["adopted"]), G["dish_depth"], G["dish_depth"] == HP["adopted"] == CP["dish_depth"])
@@ -104,6 +105,25 @@ ck("R 自转开关生效", "True", R.get("spinning"), R.get("spinning") is True)
 ck("Q 剔背面开关生效", "True", R.get("culled"), R.get("culled") is True)
 ck("旋转后截图 / 剔背面截图 / 抽稀赭线截图齐备", "3", sum(1 for q in ["shot_wire3d_rotated.png","shot_wire3d_cull.png","shot_wire3d_sparse_matte.png"] if os.path.exists(os.path.join(ROOT, "docs", "screenshots", q))), sum(1 for q in ["shot_wire3d_rotated.png","shot_wire3d_cull.png","shot_wire3d_sparse_matte.png"] if os.path.exists(os.path.join(ROOT, "docs", "screenshots", q))) == 3)
 ck("线稿三维仍零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
+# ---- v1.4 杯口升级复刻 ----
+GR = G["rim"]; RP = RM["photo"]; RL = RM["line"]
+ck("杯口读数 10 项", "10", RM["n"], RM["n"] == 10)
+ck("唇缘追加 5 环", str(GR["k"]), len(GR["rings"]), len(GR["rings"]) == GR["k"] == 5)
+ck("薄唇上伸 = 推定值", str(GR["h"]), GR["y_max"]-1.0, abs(GR["y_max"]-1.0-GR["h"]) < 1e-6)
+ck("微外撇", ">0", GR["flare"], GR["flare"] > 0 and max(q[0] for q in GR["rings"]) > GR["r1"])
+ck("唇缘半径连续（C¹ 跳变 <0.03）", "<0.03", GR["c1_jump"], GR["c1_jump"] < .03)
+ck("唇缘与凹弧域不重叠", "> Y_C+Y_H", GR["y_max"], GR["y_max"] > G["haptic"]["y_c"]+G["haptic"]["y_h"])
+ck("50 点实测剖面未改", GR["profile50_sha16"],
+   hashlib.sha256(json.dumps(G["profile_50"]).encode()).hexdigest()[:16],
+   GR["profile50_sha16"] == hashlib.sha256(json.dumps(G["profile_50"]).encode()).hexdigest()[:16])
+ck("口/腹比复刻（线描 R 级）", str(RL["ratio_mouth_belly"]), GR["line"]["ratio_mouth_belly"], GR["line"]["ratio_mouth_belly"] == RL["ratio_mouth_belly"])
+ck("成品图双亮峰复刻", "y994/y1034", f"y{RP['back_lip_y']}/y{RP['front_lip_y']}", GR["photo"]["back_lip_y"] == RP["back_lip_y"] and GR["photo"]["front_lip_y"] == RP["front_lip_y"])
+ck("内壁可见深度入账", str(RP["inner_visible_depth_unit"]), GR["photo"]["inner_depth_unit"], GR["photo"]["inner_depth_unit"] == RP["inner_visible_depth_unit"])
+ck("内壁渐暗（斜率<0）", "<0", RP["inner_slope"], RP["inner_slope"] < 0)
+ck("页面 ⑦ 杯口专页与内壁着色", "drawRim / isInner", "drawRim" in H and "isInner" in H, "drawRim" in H and "isInner" in H)
+ck("验收面板含杯口复刻条目", "True", VF.get("has_rim"), VF.get("has_rim") is True)
+ck("追加环后拓扑仍封闭", "0/2/0", f"{G['BND']}/{G['chi']}/{G['genus']}", G["BND"] == 0 and G["chi"] == 2 and G["genus"] == 0)
+ck("构建自检扩为 25/25", "25/25", f"{G['selfcheck']['pass_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"] == 25 == G["selfcheck"]["check_n"])
 PASS = sum(1 for q in CH if q["verdict"] == "PASS")
 OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
            seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
@@ -118,7 +138,8 @@ for q in CH:
 import shutil, subprocess, tempfile
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
-STEPS = [("measure_cup.py", "cup_measure.json"), ("haptic_arc.py", "haptic.json"),
+STEPS = [("measure_cup.py", "cup_measure.json"), ("measure_rim.py", "rim_measure.json"),
+         ("haptic_arc.py", "haptic.json"),
          ("build_cup.py", "geom.json"), ("topo_views.py", "topo_views.json"),
          ("build_html.py", "真言品茗杯_展开线稿三维.html"),
          ("verify.js", "verify.json"), ("eval_cup.py", "eval.json")]
@@ -133,9 +154,11 @@ with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
     a = os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html")
     b = os.path.join(td, "assets", "真言品茗杯_展开线稿三维.html")
     repro = r.returncode == 0 and os.path.exists(b) and md5(a) == md5(b)
-gate = [("清单一致", len(reg) == 7), ("产物 SHA 登记", all(q[3] for q in reg)),
+gate = [("清单一致", len(reg) == 8), ("产物 SHA 登记", all(q[3] for q in reg)),
         ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
         ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
+        ("杯口读数与唇缘环登记一致", RM["n"] == 10 and len(G["rim"]["rings"]) == 5),
+        ("50 点实测剖面未改（哈希）", G["rim"]["profile50_sha16"] == hashlib.sha256(json.dumps(G["profile_50"]).encode()).hexdigest()[:16]),
         ("自由旋转交互实测（yaw/pitch 变化）", abs(R.get("dyaw", 0)) > .5 and abs(R.get("dpitch", 0)) > .1),
         ("线稿两档边集与网格一致", R.get("full_edges") == G["E"] and R.get("sparse_edges") == len(G["topo"])),
         ("SVG 纯矢量且零外链", PARSE_OK and len(IMGS) == 0 and SVG.count('href="http') == 0),

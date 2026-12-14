@@ -7,40 +7,46 @@
    "output_sha": "1fae8380e66ee6f55b31ab1194cd93165ee5b7eaa7f8d8c97f457ada4e70d725"
   },
   {
+   "script": "scripts/measure_rim.py",
+   "output": "assets/rim_measure.json",
+   "script_sha": "4f1cdafcaf8f9cba6010f7d83a77400320fe795d067f40b41068efb628661a61",
+   "output_sha": "37eadb7d2eb8a38b048c2528ec57464527f808f8a257d82409e750716b541889"
+  },
+  {
    "script": "scripts/haptic_arc.py",
    "output": "assets/haptic.json",
-   "script_sha": "76ccc5176fdda0752767c45a2494273da5be52ef17b0a4240ef97f1f9821140d",
-   "output_sha": "6ea692da1519edf057bf4f2acaf7886a0e41f982795c6b8f09b7901899d88fba"
+   "script_sha": "380df602a7bd916a0f47f6affd8fd442ccab0a34fe860227502e98d04bc24755",
+   "output_sha": "91b436ddefe400ebf4fd3866c68d2fa270580d227ed8f6eccc18078f730bad56"
   },
   {
    "script": "scripts/build_cup.py",
    "output": "assets/geom.json",
-   "script_sha": "d77bb1c35650ba013faad601c32d3321900cde30316d530945923c810ebd902c",
-   "output_sha": "6458c995fa996c7266a518fbf2fb497b71ecd5b8ec027837882646bcc56e562a"
+   "script_sha": "8c32676e9719c69942899f4a79fb75b57b051884599db26358ae14d0a9c76914",
+   "output_sha": "247c3b669e1f5f0cf7873d540b03ae6ae853fe63ce0e485127d4b574de773792"
   },
   {
    "script": "scripts/topo_views.py",
    "output": "assets/topo_views.json",
    "script_sha": "8585dc3b0e4f420e76373e4e9208c42f55c54bc8c80be3895bdfde6c60918537",
-   "output_sha": "aa4733d8f2b55c305610a2b66e1b52e76e4e90316964ae24ad947180c7ceccbc"
+   "output_sha": "ecf6862d8dec437786c6f8847027f47091698344a5c29825ac29f7f44dc11f7e"
   },
   {
    "script": "scripts/build_html.py",
    "output": "assets/真言品茗杯_展开线稿三维.html",
-   "script_sha": "6bd2024013b893b4d110e3c989b73b21b59286342fbfaa86b3670e38913a6edd",
-   "output_sha": "0280b77921f58e0f56ed168c6543916f0e9b68bb209670c71c03866dc313d2e7"
+   "script_sha": "9a914867176ca85f6ffd649df4ddcb7828191a99688f09b1e1a3f10540760af5",
+   "output_sha": "4d28d1bad46a70d90309b5c45a1294b3cf0263a72c3d159db6500f19977e0170"
   },
   {
    "script": "scripts/verify.js",
    "output": "assets/verify.json",
-   "script_sha": "81a6bb0b629857e026362068d423d9bb3949a910a8f9962cb7fc0c8d41839189",
-   "output_sha": "5fb5a0e101acbc927d467561bf1a1876beceb08b33f550cb5b8f352b03f29f29"
+   "script_sha": "e1561c5c8b6bc3c5dfd6132fa1ea8d8e23e368ec62c8e638c51217afdd65a458",
+   "output_sha": "8113860f5dc7ba90212f10d0665782f279dfca551121a7b8d1bdd9c36296688f"
   },
   {
    "script": "scripts/eval_cup.py",
    "output": "assets/eval.json",
-   "script_sha": "532c0b7fee0b84a38f5a96d0490f970fa6613369a6eb42b96621af6d00340a03",
-   "output_sha": "c6076eeae659941b0bd32634b3af53b66265e498038c119157e3f0649074a029"
+   "script_sha": "f35bb81f300198d2652a08c7652d3cd9db81cf05333f2d052be583237ee7c074",
+   "output_sha": "92ca885ca0612c7330cfdec76bea66cbd9baeb4bdcaf2e9a98aad0c6d27a4555"
   }
  ],
  "gates": [
@@ -62,6 +68,14 @@
   },
   {
    "name": "页面零外链",
+   "verdict": "PASS"
+  },
+  {
+   "name": "杯口读数与唇缘环登记一致",
+   "verdict": "PASS"
+  },
+  {
+   "name": "50 点实测剖面未改（哈希）",
    "verdict": "PASS"
   },
   {
@@ -93,7 +107,7 @@
    "verdict": "PASS"
   }
  ],
- "pass_n": 12,
- "check_n": 12,
+ "pass_n": 14,
+ "check_n": 14,
  "verdict": "PASS"
 }

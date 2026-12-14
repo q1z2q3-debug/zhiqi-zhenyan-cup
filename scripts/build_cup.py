@@ -7,7 +7,7 @@
 
 输出 assets/geom.json（含自检）、assets/般若真言杯_三视图.png。
 """
-import json, os, sys, math, shutil
+import json, os, sys, math, shutil, hashlib
 from collections import defaultdict, deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -18,6 +18,11 @@ M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
 PARAM_PATH = os.path.join(ASSETS, "cup_params.json")
 PARAM = json.load(open(PARAM_PATH)) if os.path.exists(PARAM_PATH) else {"dish_depth": 0.0}
 DISH = float(PARAM.get("dish_depth", 0.0))
+RIM = json.load(open(os.path.join(ASSETS, "rim_measure.json")))
+# 唇缘参数：由成品图「双亮峰 + 薄亮边 + 渐暗内壁」弱反推（I 级推定）
+RIM_H = 0.018          # 唇上伸（≈ 8.2 px，亮边 9 px 同量级）
+RIM_FLARE = 0.006      # 微外撇（≈ 2.7 px）
+RIM_K = 5              # 追加环数（外撇起 / 外缘 / 唇顶 / 内缘 / 接折返）
 P50 = M["profile_50"]                 # 逐行 50 点实测 (t=y/H, r/H)，只作线性插值
 E = M["measure"]["ellipse"]
 OUT = os.path.join(ASSETS, "geom.json")
@@ -38,12 +43,25 @@ prof = [(0.0, 0.0)]
 for i in range(1, N+1):
     t = i/N
     prof.append((r_out(t), t))
-prof.append((r_out(1.0)-WALL, 1.0))   # 口沿折返
+# v1.4 杯口升级：在外壁末端与原平口折返之间追加薄圆唇环（不改 50 点实测剖面）
+R1 = r_out(1.0)
+RIM_RINGS = [
+    (R1+0.30*RIM_FLARE, 1.0+0.35*RIM_H),   # 外撇起
+    (R1+RIM_FLARE,      1.0+0.80*RIM_H),   # 唇外缘
+    (R1+0.75*RIM_FLARE, 1.0+RIM_H),        # 唇顶（圆角最高点）
+    (R1-0.45*WALL,      1.0+0.85*RIM_H),   # 唇内缘（圆角）
+    (R1-WALL+0.15*WALL, 1.0+0.10*RIM_H),   # 接原折返点
+]
+prof.extend(RIM_RINGS)
+prof.append((R1-WALL, 1.0))                 # 唇内折返（原平口位置，现为唇下内壁起点）
 for i in range(N-1, 0, -1):
     t = i/N
     prof.append((max(r_out(t)-WALL, 0.004), t))
 prof.append((0.0, 0.030))             # 内底中心（杯底厚 0.030）
 
+# 面段索引：外壁 [0, N*SEG) · 唇缘 [N*SEG, (N+RIM_K+1)*SEG) · 内壁 [(N+RIM_K+1)*SEG, len(F))
+RIM_FACE_START = N*SEG
+INNER_FACE_START = (N+RIM_K+1)*SEG
 # ---- lathe：端点 r=0 塌缩单极点，无零面积封口 ----
 V, F, starts, pole = [], [], [], []
 for (r, y) in prof:
@@ -63,6 +81,15 @@ for j in range(len(prof)-1):
         elif p0: F.append([s0, s1+kn, s1+k])
         elif p1: F.append([s0+k, s0+kn, s1])
         else: F.append([s0+k, s0+kn, s1+kn, s1+k])
+
+# 被否稿不销毁：v1.3 平口（无唇缘环）参数另库留痕（一次性）
+_ARCH2 = os.path.join(os.path.dirname(OUT), "..", "archive", "v1.3_平口_geom.json")
+if not os.path.exists(_ARCH2):
+    json.dump(dict(note="v1.3 被否稿：口沿为 (r_out(1),1) → (r_out(1)-WALL,1) 直角折返的平口，"
+                        "无薄圆唇、内壁不可见；v1.4 追加 5 环唇缘。完整网格见分支历史。",
+                   rim_k=0, rim_h=0.0, profile_50=P50, seg=SEG, N=N, wall=WALL,
+                   mouth_r=round(R1, 6), flat_fold_y=1.0),
+              open(_ARCH2, "w"), ensure_ascii=False, indent=1)
 
 # 椭圆域：θ 半宽由「椭圆宽/杯宽」换算；y 半高、中心高度取实测读数
 R_BELLY = max(v for _, v in P50)
@@ -196,6 +223,21 @@ CHECKS = [
     ("径向单调、无翻转（外壁恒 > 内壁）", FLIPS == 0, FLIPS),
     ("位移不改面数/拓扑", F_N == len(F) and BND == 0, f"{F_N} f"),
 ]
+# 杯口独立判据（成品网格真算）
+RIM_YMAX = max(y for _, y in RIM_RINGS)
+RIM_R_MIN = min(r for r, _ in RIM_RINGS)
+RIM_PROF50_HASH = hashlib.sha256(json.dumps(P50).encode()).hexdigest()[:16]
+RIM_C1 = max(abs(RIM_RINGS[i+1][0]-RIM_RINGS[i][0]) for i in range(len(RIM_RINGS)-1))
+CHECKS += [
+    ("唇缘段 5 环、不改 50 点实测剖面", len(RIM_RINGS) == RIM_K and len(P50) == 50, len(RIM_RINGS)),
+    ("唇顶高于主体、微外撇", RIM_YMAX > 1.0 and max(r for r,_ in RIM_RINGS) > R1,
+     round(RIM_YMAX, 6)),
+    ("唇缘半径连续（圆角无跳变）", RIM_C1 < 0.03, round(RIM_C1, 6)),
+    ("唇缘与凹弧域不重叠", RIM_YMAX > Y_C+Y_H, f"{RIM_YMAX:.4f} > {Y_C+Y_H:.4f}"),
+    ("唇缘最内半径 > 内壁半径", RIM_R_MIN > R1-WALL, round(RIM_R_MIN, 6)),
+    ("追加环后仍封闭（边界 0 / χ 2 / g 0）", BND == 0 and CHI == 2 and GENUS == 0,
+     f"{BND}/{CHI}/{GENUS}"),
+]
 PASS_N = sum(1 for _, ok, _ in CHECKS if ok)
 
 # ---- 铭文叠加层（展开坐标 u = r_mean·θ, v = y）----
@@ -213,7 +255,7 @@ INS = [
 ]
 
 GEO = dict(
-    project="zhiqi-zhenyan-cup", version="v1.1", title="真言（咒）品茗杯",
+    project="zhiqi-zhenyan-cup", version="v1.4", title="真言（咒）品茗杯",
     V=V_N, F=F_N, E=E_N, BND=BND, NONMAN=NON, ZERO=ZERO, QUAD=QUAD,
     chi=CHI, genus=GENUS, components=comps, seg=SEG, N=N,
     verts=V, faces=F, topo=topo, profile=prof, profile_50=P50,
@@ -225,6 +267,22 @@ GEO = dict(
                     "非镂空、非独立壳体、非布尔挖孔"),
     inscriptions=INS, seam_theta=math.pi, r_mean=round(float(np.mean([q[1] for q in P50])), 6),
     dish_depth=DISH, dish_moved_vertices=DISH_MOVED,
+    rim=dict(grade="I（唇缘推定）+ R（双亮峰/亮边/内壁深度实测）",
+             rings=RIM_RINGS, k=RIM_K, h=RIM_H, flare=RIM_FLARE,
+             y_max=round(RIM_YMAX, 6), r_min=round(RIM_R_MIN, 6),
+             c1_jump=round(RIM_C1, 6), r1=round(R1, 6),
+             face_start=RIM_FACE_START, inner_face_start=INNER_FACE_START,
+             photo=dict(back_lip_y=RIM["photo"]["back_lip_y"],
+                        front_lip_y=RIM["photo"]["front_lip_y"],
+                        ellipse_arc_unit=RIM["photo"]["ellipse_arc_unit"],
+                        inner_depth_unit=RIM["photo"]["inner_visible_depth_unit"],
+                        inner_slope=RIM["photo"]["inner_slope"],
+                        lip_bright_unit=RIM["photo"]["lip_bright_unit"]),
+             line=dict(ellipse_w=RIM["line"]["ellipse_w"],
+                       ellipse_h=RIM["line"]["ellipse_h"],
+                       ratio_mouth_belly=RIM["line"]["ratio_mouth_belly"]),
+             profile50_sha16=RIM_PROF50_HASH,
+             note="薄圆唇 + 微外撇 + 渐暗内壁；追加 5 环，50 点实测剖面与凹弧域均未改"),
     haptic=dict(dish_depth=DISH, theta_h=round(TH_H, 6), y_h=round(Y_H, 6), y_c=round(Y_C, 6),
                 contact_arc=round(CONTACT_ARC, 6), contact_span_y=round(2*Y_H, 6),
                 wall_margin=round(WMARGIN, 6), edge_c1=round(EDGE_C1, 6), radial_flips=FLIPS,
@@ -240,7 +298,7 @@ GEO = dict(
     selfcheck=dict(pass_n=PASS_N, check_n=len(CHECKS),
                    checks=[dict(name=n, verdict="PASS" if ok else "FAIL", measured=str(m))
                            for n, ok, m in CHECKS]),
-    honest="模型单位杯高=1.0；凹深属 I 级推定；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
+    honest="模型单位主体杯高=1.0（唇缘上伸 '+str(RIM_H)+'）；唇缘形态与凹深属 I 级推定；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
 )
 json.dump(GEO, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
 print("GEOM", OUT, os.path.getsize(OUT), "bytes ·", PASS_N, "/", len(CHECKS))

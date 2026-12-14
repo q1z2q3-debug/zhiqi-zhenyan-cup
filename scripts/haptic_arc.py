@@ -18,9 +18,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _paths import ASSETS
 
 M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
+RIM = json.load(open(os.path.join(ASSETS, "rim_measure.json")))
 E = M["measure"]["ellipse"]
 P50 = M["profile_50"]
 SEG, N, WALL = 96, 64, 0.045                 # 与施工侧同构的离散参数
+RIM_K, RIM_H, RIM_FLARE = 5, 0.018, 0.006    # 与施工侧同构的杯口追加环（v1.4）
 TH_H = math.asin(min(0.99, E["frac_w"]))     # (EW/2)/R_BELLY = frac_w
 Y_H, Y_C = E["frac_h"]/2, E["center_h"]
 CANDIDATES = [0.0, .006, .012, .018, .024, .032, .040, .046]
@@ -43,7 +45,8 @@ def outer_index(j, k): return 1+(j-1)*SEG+k
 
 
 def inner_index(j, k):
-    jj = 65+(N-j)
+    # 唇缘追加 RIM_K 环后，折返环由 65 移到 65+RIM_K
+    jj = 65+RIM_K+(N-j)
     return 1+(jj-1)*SEG+k
 
 
@@ -52,7 +55,11 @@ def reference_mesh():
     prof = [(0.0, 0.0)]
     for i in range(1, N+1):
         t = i/N; prof.append((r_out(t), t))
-    prof.append((r_out(1.0)-WALL, 1.0))
+    R1 = r_out(1.0)
+    prof.extend([
+        (R1+0.30*RIM_FLARE, 1.0+0.35*RIM_H), (R1+RIM_FLARE, 1.0+0.80*RIM_H),
+        (R1+0.75*RIM_FLARE, 1.0+RIM_H), (R1-0.45*WALL, 1.0+0.85*RIM_H),
+        (R1-WALL+0.15*WALL, 1.0+0.10*RIM_H), (R1-WALL, 1.0)])
     for i in range(N-1, 0, -1):
         t = i/N; prof.append((max(r_out(t)-WALL, 0.004), t))
     prof.append((0.0, 0.030))
@@ -194,7 +201,7 @@ OUT = dict(
     project="zhiqi-zhenyan-cup", version="v1.1", protocol="haptic-spec-v1",
     formula="ρ²=(θ/θ_h)²+((t−y_c)/y_h)² · bump=(1−ρ²)² · r=r_out(t)−D·bump",
     grade="D 属 I 级推定（AI 图明暗弱反推 + 预注册裁决），非实物取样",
-    independence="检验侧独立第二实现：只读 cup_measure.json，自行构造参考网格与面表，"
+    independence="检验侧独立第二实现：只读 cup_measure.json 与 rim_measure.json，自行构造参考网格与面表（含同构唇缘环），"
                  "不与 build_cup.py 共享产物或代码 → 复现链无循环依赖、幂等",
     reverse_inference=dict(photo_delta=41.22,
                            lambert_equiv_deg=round(math.degrees(math.acos(1-41.22/218)), 2),
@@ -219,6 +226,8 @@ ck("采纳值全 H1–H6 PASS", "全 PASS", ADOPT["all_pass"], ADOPT["all_pass"]
 ck("采纳值在明暗反推上限内", f"≤{NORMAL_LIMIT_DEG}°", ADOPT["normal_dev_p95"], ADOPT["within_reverse_limit"])
 ck("否决留痕完整", "7 条", sum(1 for r in rows if r["verdict"] != "采纳"), sum(1 for r in rows if r["verdict"] != "采纳") == 7)
 ck("独立参考网格拓扑（边界 0 / χ 2 / g 0）", "0/2/0", ADOPT["topology"], ADOPT["topology"]["boundary"] == 0 and ADOPT["topology"]["chi"] == 2)
+ck("裁决侧与施工侧同构（含唇缘环）", "V/F/E 一致", f"{len(V)}/{len(FACES)}",
+   len(V) == 12770 and len(FACES) == 12864)
 ck("共曲面径向残差", "≤1e-9", ADOPT["co_residual"], ADOPT["co_residual"] <= 1e-9)
 ck("壁厚余量", "≥0.010", ADOPT["wall_margin"], ADOPT["wall_margin"] >= .010)
 ck("C¹ 边界", "≤0.005", ADOPT["edge_c1"], ADOPT["edge_c1"] <= .005)

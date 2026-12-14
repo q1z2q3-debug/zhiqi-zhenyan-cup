@@ -20,8 +20,8 @@ def contain(im, bw, bh):
 # ---- 1) 对照板 ----
 W, H = 1600, 1500
 im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-d.text((W/2, 40), "真言（咒）品茗杯 · 用户两图与本项目六档对照", font=f(33), fill=INK, anchor="mm")
-d.text((W/2, 78), "用户两图 ｜ 同一封闭曲面派生：展开 / 线稿 / 三维 / 双杯 / 拓扑四视 / 线稿三维可旋转 ｜ v1.3 自由旋转", font=f(16), fill=INK2, anchor="mm")
+d.text((W/2, 40), "真言（咒）品茗杯 · 用户两图与本项目七档对照", font=f(33), fill=INK, anchor="mm")
+d.text((W/2, 78), "用户两图 ｜ 同一封闭曲面派生：展开 / 线稿 / 三维 / 双杯 / 拓扑四视 / 线稿三维 / 杯口复刻 ｜ v1.4 薄圆唇", font=f(16), fill=INK2, anchor="mm")
 items = [
     ("线描稿 · 形制基准", os.path.join(REF, "CMP_20261214214515352_4109f752.jpeg")),
     ("AI 成品图 · 材质证据", os.path.join(REF, "CMP_20261214215028190_d18edafc.png")),
@@ -35,14 +35,18 @@ items = [
     ("⑥ 线稿三维 · 可旋转", os.path.join(SHOTS, "shot_wire3d.png")),
     ("⑥ 拖拽旋转后（实测 Δyaw 1.44）", os.path.join(SHOTS, "shot_wire3d_rotated.png")),
     ("⑥ Q 剔背面 / 衬底叠加", os.path.join(SHOTS, "shot_wire3d_cull.png")),
+    ("⑦ 杯口复刻专页", os.path.join(SHOTS, "shot_rim.png")),
+    ("⑥ 抽稀线 + 赭线", os.path.join(SHOTS, "shot_wire3d_sparse_matte.png")),
+    ("移动端 390 宽", os.path.join(SHOTS, "shot_mobile.png")),
+    ("手感磨砂区专页", os.path.join(ASSETS, "真言品茗杯_手感磨砂区专页.png")),
 ]
 for i, (name, p) in enumerate(items):
-    x = 20+(i % 4)*395; y = 120+(i//4)*380
-    d.rectangle([x, y, x+380, y+360], outline=LINE, width=1)
-    d.text((x+190, y+18), name, font=f(15), fill=INK, anchor="mm")
-    pic = contain(load(p), 360, 310)
-    im.paste(pic, (x+(380-pic.size[0])//2, y+36+(310-pic.size[1])//2))
-d.text((60, 1272), "核心裁决：中间不是镂空，是手持弧形手感磨砂 —— 同一封闭曲面上的 C¹ 凹弧触感面 + 哑光面片标记", font=f(19), fill=ACC)
+    x = 20+(i % 4)*395; y = 120+(i//4)*350
+    d.rectangle([x, y, x+380, y+330], outline=LINE, width=1)
+    d.text((x+190, y+16), name, font=f(15), fill=INK, anchor="mm")
+    pic = contain(load(p), 360, 285)
+    im.paste(pic, (x+(380-pic.size[0])//2, y+34+(285-pic.size[1])//2))
+d.text((60, 1290), "核心裁决：中间不是镂空，是手持弧形手感磨砂 —— 同一封闭曲面上的 C¹ 凹弧触感面 + 哑光面片标记", font=f(19), fill=ACC)
 rows = [
     "非镂空硬判据：边界边 "+str(G["BND"])+" ｜ χ "+str(G["chi"])+" ｜ 亏格 "+str(G["genus"])
       +" ｜ 共曲面径向残差 " + ("%.1e" % G["matte"]["radial_residual"])
@@ -54,11 +58,12 @@ rows = [
     "接缝比 "+str(E["seam"]["ratio"])+" ｜ 凹弧裁决 "+HP["verdict"]+" "+str(HP["pass_n"])+"/"+str(HP["check_n"])
       +"（8 候选采纳 1 否决 7）｜ 偏角 p95 "+str(HP["adopted_row"]["normal_dev_p95"])+"°",
     "矢量四视图：完整边 "+str(G["E"])+" × 4 视全画 ｜ 磨砂边界 78 赭色单列 ｜ 纯 path 零外链 ｜ 深度五档色阶",
-    "⑥ 线稿三维：拖拽自由旋转（实测 Δyaw 1.44 / Δpitch 0.42）｜ F 完整 24672·抽稀 16561 ｜ R 自转 ｜ Q 剔背面 ｜ M 赭线",
+    "⑦ 杯口：薄圆唇 5 环（H=0.018 / 外撇 0.006）＋渐暗内壁；R 双亮峰 y994/1034、内壁深度 0.076754、渐暗斜率 -0.2564",
+    "⑥ 线稿三维：拖拽自由旋转（Δyaw 1.44 / Δpitch 0.42）｜ F 完整 25632·抽稀 17293 ｜ R 自转 ｜ Q 剔背面 ｜ M 赭线",
     "自检 "+str(G["selfcheck"]["pass_n"])+"/"+str(G["selfcheck"]["check_n"])
-      +" ｜ 判据 "+str(E["pass_n"])+"/"+str(E["check_n"])+" ｜ 闸门 12/12 ｜ 六档零外链 1.78 MB",
+      +" ｜ 判据 "+str(E["pass_n"])+"/"+str(E["check_n"])+" ｜ 闸门 14/14 ｜ 七档零外链 1.83 MB",
 ]
-for i, t in enumerate(rows): d.text((60, 1300+i*30), "· "+t, font=f(15), fill=INK if i == 0 else INK2)
+for i, t in enumerate(rows): d.text((60, 1316+i*27), "· "+t, font=f(15), fill=INK if i == 0 else INK2)
 im.save(os.path.join(ASSETS, "真言品茗杯_对照板.png"), "PNG", optimize=True)
 
 # ---- 2) 手感区专页 ----

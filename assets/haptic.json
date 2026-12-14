@@ -4,7 +4,7 @@
  "protocol": "haptic-spec-v1",
  "formula": "ρ²=(θ/θ_h)²+((t−y_c)/y_h)² · bump=(1−ρ²)² · r=r_out(t)−D·bump",
  "grade": "D 属 I 级推定（AI 图明暗弱反推 + 预注册裁决），非实物取样",
- "independence": "检验侧独立第二实现：只读 cup_measure.json，自行构造参考网格与面表，不与 build_cup.py 共享产物或代码 → 复现链无循环依赖、幂等",
+ "independence": "检验侧独立第二实现：只读 cup_measure.json 与 rim_measure.json，自行构造参考网格与面表（含同构唇缘环），不与 build_cup.py 共享产物或代码 → 复现链无循环依赖、幂等",
  "reverse_inference": {
   "photo_delta": 41.22,
   "lambert_equiv_deg": 35.81,
@@ -32,8 +32,8 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": 0.1315,
-   "volume_before": 0.088567,
-   "volume_after": 0.088567,
+   "volume_before": 0.089657,
+   "volume_after": 0.089657,
    "volume_delta_pct": 0.0,
    "matte_faces": 240,
    "topology": {
@@ -63,9 +63,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -0.1037,
-   "volume_before": 0.088567,
-   "volume_after": 0.088391,
-   "volume_delta_pct": -0.1978,
+   "volume_before": 0.089657,
+   "volume_after": 0.089482,
+   "volume_delta_pct": -0.1954,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -94,9 +94,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -0.3389,
-   "volume_before": 0.088567,
-   "volume_after": 0.088218,
-   "volume_delta_pct": -0.3936,
+   "volume_before": 0.089657,
+   "volume_after": 0.089308,
+   "volume_delta_pct": -0.3888,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -125,9 +125,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -0.5741,
-   "volume_before": 0.088567,
-   "volume_after": 0.088046,
-   "volume_delta_pct": -0.5875,
+   "volume_before": 0.089657,
+   "volume_after": 0.089137,
+   "volume_delta_pct": -0.5804,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -156,9 +156,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -0.8093,
-   "volume_before": 0.088567,
-   "volume_after": 0.087876,
-   "volume_delta_pct": -0.7795,
+   "volume_before": 0.089657,
+   "volume_after": 0.088967,
+   "volume_delta_pct": -0.7701,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -187,9 +187,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -1.1229,
-   "volume_before": 0.088567,
-   "volume_after": 0.087652,
-   "volume_delta_pct": -1.0325,
+   "volume_before": 0.089657,
+   "volume_after": 0.088742,
+   "volume_delta_pct": -1.02,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -218,9 +218,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -1.4365,
-   "volume_before": 0.088567,
-   "volume_after": 0.087431,
-   "volume_delta_pct": -1.2821,
+   "volume_before": 0.089657,
+   "volume_after": 0.088521,
+   "volume_delta_pct": -1.2665,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -249,9 +249,9 @@
    "contact_arc": 0.253091,
    "contact_span_y": 0.45175,
    "curvature_proxy": -1.6717,
-   "volume_before": 0.088567,
-   "volume_after": 0.087267,
-   "volume_delta_pct": -1.467,
+   "volume_before": 0.089657,
+   "volume_after": 0.088358,
+   "volume_delta_pct": -1.4492,
    "matte_faces": 240,
    "topology": {
     "boundary": 0,
@@ -282,9 +282,9 @@
   "contact_arc": 0.253091,
   "contact_span_y": 0.45175,
   "curvature_proxy": -0.8093,
-  "volume_before": 0.088567,
-  "volume_after": 0.087876,
-  "volume_delta_pct": -0.7795,
+  "volume_before": 0.089657,
+  "volume_after": 0.088967,
+  "volume_delta_pct": -0.7701,
   "matte_faces": 240,
   "topology": {
    "boundary": 0,
@@ -314,7 +314,7 @@
   "edge_c1": 0.003996,
   "wall_margin": 0.021029,
   "curvature_proxy": -0.8093,
-  "volume_delta_pct": -0.7795,
+  "volume_delta_pct": -0.7701,
   "co_residual": 5.55e-17,
   "grade": "I（推定）+ R2（椭圆域读数）+ A（环向等分）"
  },
@@ -354,6 +354,12 @@
    "verdict": "PASS"
   },
   {
+   "name": "裁决侧与施工侧同构（含唇缘环）",
+   "gate": "V/F/E 一致",
+   "measured": "12770/12864",
+   "verdict": "PASS"
+  },
+  {
    "name": "共曲面径向残差",
    "gate": "≤1e-9",
    "measured": "5.55e-17",
@@ -378,7 +384,7 @@
    "verdict": "PASS"
   }
  ],
- "pass_n": 9,
- "check_n": 9,
+ "pass_n": 10,
+ "check_n": 10,
  "verdict": "PASS"
 }

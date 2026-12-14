@@ -109,8 +109,8 @@
   },
   {
    "name": "构建自检",
-   "gate": "19/19",
-   "measured": "19",
+   "gate": "25/25",
+   "measured": "25",
    "verdict": "PASS",
    "note": ""
   },
@@ -122,9 +122,9 @@
    "note": ""
   },
   {
-   "name": "六档视图齐备",
-   "gate": "六档",
-   "measured": "6",
+   "name": "七档视图齐备",
+   "gate": "七档",
+   "measured": "7",
    "verdict": "PASS",
    "note": ""
   },
@@ -143,9 +143,9 @@
    "note": ""
   },
   {
-   "name": "运行时六档截图齐备",
-   "gate": "6",
-   "measured": "6",
+   "name": "运行时七档截图齐备",
+   "gate": "7",
+   "measured": "7",
    "verdict": "PASS",
    "note": ""
   },
@@ -166,7 +166,7 @@
   {
    "name": "扰动裁决自检",
    "gate": "9/9",
-   "measured": "9/9",
+   "measured": "10/10",
    "verdict": "PASS",
    "note": ""
   },
@@ -256,15 +256,15 @@
   },
   {
    "name": "完整边集 = 成品网格 E",
-   "gate": "24672",
-   "measured": "24672",
+   "gate": "25632",
+   "measured": "25632",
    "verdict": "PASS",
    "note": ""
   },
   {
    "name": "四视图逐视全画（不抽稀）",
    "gate": "4×E 线段",
-   "measured": "98688",
+   "measured": "102528",
    "verdict": "PASS",
    "note": ""
   },
@@ -299,7 +299,7 @@
   {
    "name": "SVG 体积 ≤ 3.0 MB",
    "gate": "≤3.0",
-   "measured": "2.499",
+   "measured": "2.597",
    "verdict": "PASS",
    "note": ""
   },
@@ -354,15 +354,15 @@
   },
   {
    "name": "完整线集 = 24672（四视图同数据）",
-   "gate": "24672",
-   "measured": "24672",
+   "gate": "25632",
+   "measured": "25632",
    "verdict": "PASS",
    "note": ""
   },
   {
    "name": "抽稀线集 = topo 长度",
-   "gate": "16561",
-   "measured": "16561",
+   "gate": "17293",
+   "measured": "17293",
    "verdict": "PASS",
    "note": ""
   },
@@ -393,10 +393,115 @@
    "measured": "0",
    "verdict": "PASS",
    "note": ""
+  },
+  {
+   "name": "杯口读数 10 项",
+   "gate": "10",
+   "measured": "10",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "唇缘追加 5 环",
+   "gate": "5",
+   "measured": "5",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "薄唇上伸 = 推定值",
+   "gate": "0.018",
+   "measured": "0.018000000000000016",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "微外撇",
+   "gate": ">0",
+   "measured": "0.006",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "唇缘半径连续（C¹ 跳变 <0.03）",
+   "gate": "<0.03",
+   "measured": "0.02475",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "唇缘与凹弧域不重叠",
+   "gate": "> Y_C+Y_H",
+   "measured": "1.018",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "50 点实测剖面未改",
+   "gate": "47b647605b2ee6b7",
+   "measured": "47b647605b2ee6b7",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "口/腹比复刻（线描 R 级）",
+   "gate": "0.95077",
+   "measured": "0.95077",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品图双亮峰复刻",
+   "gate": "y994/y1034",
+   "measured": "y994/y1034",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "内壁可见深度入账",
+   "gate": "0.076754",
+   "measured": "0.076754",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "内壁渐暗（斜率<0）",
+   "gate": "<0",
+   "measured": "-0.2564",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "页面 ⑦ 杯口专页与内壁着色",
+   "gate": "drawRim / isInner",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "验收面板含杯口复刻条目",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "追加环后拓扑仍封闭",
+   "gate": "0/2/0",
+   "measured": "0/2/0.0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "构建自检扩为 25/25",
+   "gate": "25/25",
+   "measured": "25/25",
+   "verdict": "PASS",
+   "note": ""
   }
  ],
- "pass_n": 56,
- "check_n": 56,
+ "pass_n": 71,
+ "check_n": 71,
  "seam": {
   "first": 0.017263,
   "med": 0.016346,

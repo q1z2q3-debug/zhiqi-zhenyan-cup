@@ -1,0 +1,110 @@
+{
+ "project": "zhiqi-zhenyan-cup",
+ "version": "v1.4",
+ "title": "杯口升级复刻 · 逐行实测",
+ "sources": {
+  "line": "CMP_20261214214515352_4109f752.jpeg",
+  "photo": "CMP_20261214215028190_d18edafc.png",
+  "grade": "R（两图逐行实测）"
+ },
+ "user_intent": "杯口升级复刻一下",
+ "line": {
+  "top": 1110,
+  "front_arc_y": 1131,
+  "ellipse_w": 309,
+  "ellipse_h": 21,
+  "ellipse_x": [
+   541,
+   850
+  ],
+  "belly_y": 1389,
+  "ratio_mouth_belly": 0.95077,
+  "slope_below_rim": 0.2625
+ },
+ "photo": {
+  "back_lip_y": 994,
+  "front_lip_y": 1034,
+  "ellipse_arc_px": 40,
+  "ellipse_arc_unit": 0.087719,
+  "inner_visible_depth_px": 35,
+  "inner_visible_depth_unit": 0.076754,
+  "inner_dark_top_y": 999,
+  "inner_slope": -0.2564,
+  "lip_bright_px": 9,
+  "lip_bright_unit": 0.019737,
+  "glaze_median": 220.0,
+  "rim_edge_x": [
+   522,
+   522
+  ],
+  "note": "成品图腹宽与口沿不同光照带，不取口/腹比值；只证薄唇双亮峰 + 渐暗内壁"
+ },
+ "model_intent": {
+  "verdict": "薄圆唇 + 微外撇 + 渐暗内壁：在主体外壁末端追加唇缘环，不改 50 点实测剖面",
+  "rim_grade": "I（唇缘上伸/外撇/圆角为推定，由成品图亮边与内壁深度弱反推）",
+  "note": "口/腹比 0.951 已由 v1.0 的 50 点剖面端点捕捉，本次不动它；升级的是唇缘形态与内壁可见性"
+ },
+ "readings": [
+  {
+   "name": "口沿椭圆宽",
+   "px": 309,
+   "unit": 0.677632,
+   "grade": "R"
+  },
+  {
+   "name": "口沿椭圆弧高",
+   "px": 21,
+   "unit": 0.046053,
+   "grade": "R"
+  },
+  {
+   "name": "口沿宽/最大腹宽",
+   "px": 0.95077,
+   "grade": "R",
+   "note": "0.951 <1 → 口沿最窄、往下鼓腹；成品图同向，不取比值避免混算"
+  },
+  {
+   "name": "口沿下方外鼓斜率",
+   "px": 0.2625,
+   "grade": "R",
+   "note": "正＝往下变宽"
+  },
+  {
+   "name": "成品图后缘唇高光 y",
+   "px": 994,
+   "grade": "R"
+  },
+  {
+   "name": "成品图前缘唇高光 y",
+   "px": 1034,
+   "grade": "R"
+  },
+  {
+   "name": "成品图口沿椭圆弧高",
+   "px": 40,
+   "unit": 0.087719,
+   "grade": "R"
+  },
+  {
+   "name": "成品图内壁可见深度",
+   "px": 35,
+   "unit": 0.076754,
+   "grade": "R"
+  },
+  {
+   "name": "成品图内壁渐暗斜率",
+   "px": -0.2564,
+   "grade": "R",
+   "note": "负＝由浅入深，是曲面明暗不是平涂"
+  },
+  {
+   "name": "成品图唇顶亮边像素数",
+   "px": 9,
+   "unit": 0.019737,
+   "grade": "R",
+   "note": "薄唇，相对口沿弧高占比小"
+  }
+ ],
+ "n": 10,
+ "honest": "读数来自 AI 生成图/线描稿，非实物取样；唇缘绝对尺寸属 I 级推定，不宣称开模尺寸"
+}
