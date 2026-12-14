@@ -1,0 +1,162 @@
+{
+ "project": "zhiqi-zhenyan-cup",
+ "version": "v1.0",
+ "checks": [
+  {
+   "name": "边界边 = 0",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "欧拉特征 χ = 2",
+   "gate": "2",
+   "measured": "2",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "亏格 g = 0（证伪贯穿孔）",
+   "gate": "0",
+   "measured": "0.0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "磨砂区共曲面径向残差",
+   "gate": "<1e-9",
+   "measured": "5.55e-17",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "磨砂区为面片标记、不新增几何",
+   "gate": "面片 ⊂ faces",
+   "measured": "240",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品图：磨砂区内色未透出背景",
+   "gate": ">20",
+   "measured": "117.32",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品图：磨砂区与同杯釉面为材质分面",
+   "gate": ">20",
+   "measured": "41.22",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品图：边界柔和渐变、无孔壁阶跃",
+   "gate": "<15",
+   "measured": "4.511",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "椭圆宽/杯宽复刻",
+   "gate": "0.34769 ±1e-6",
+   "measured": "0.34769",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "椭圆高/杯高复刻",
+   "gate": "0.45175 ±1e-6",
+   "measured": "0.45175",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "椭圆中心对称偏差",
+   "gate": "<0.005",
+   "measured": "0.000833",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "逐行 50 点剖面只作线性插值",
+   "gate": "50",
+   "measured": "50",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "接缝比（首末列差÷邻列中位差）",
+   "gate": "0.68–1.21",
+   "measured": "1.056",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "铭文只作叠加层、不进网格",
+   "gate": "inscriptions 独立",
+   "measured": "5",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "存疑条目分级标注",
+   "gate": "I（存疑）",
+   "measured": "2",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "构建自检",
+   "gate": "14/14",
+   "measured": "14",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "页面零外链",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "三档视图齐备",
+   "gate": "展开/线稿/三维",
+   "measured": "3",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "移动端 390 宽无横向溢出",
+   "gate": "sw=iw",
+   "measured": "390",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "控制台零报错",
+   "gate": "[]",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "运行时三档截图齐备",
+   "gate": "3",
+   "measured": "3",
+   "verdict": "PASS",
+   "note": ""
+  }
+ ],
+ "pass_n": 21,
+ "check_n": 21,
+ "seam": {
+  "first": 0.017263,
+  "med": 0.016346,
+  "ratio": 1.0561
+ },
+ "verdict": "PASS",
+ "honest": "判据只证工程自洽与图像证据一致，不证实物形制；AI 生成图非取样，不得标复刻完成"
+}

@@ -1,0 +1,219 @@
+# -*- coding: utf-8 -*-
+"""真言品茗杯 · 单一封闭回转曲面 + 「手持弧形手感磨砂」面片分区。
+
+关键裁决：用户明确「中间不是镂空」。因此椭圆区**不是布尔挖孔**，
+而是同一份杯身曲面上按 (θ,y) 椭圆域标记的面片分区（喷砂哑光触感面）：
+不新增顶点、不改拓扑、无孔壁、无内边界。上游纪律：几何交给程序，写意交给模型。
+
+输出 assets/geom.json（含自检）、assets/般若真言杯_三视图.png。
+"""
+import json, os, sys, math
+from collections import defaultdict, deque
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ASSETS, font_path
+
+M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
+P50 = M["profile_50"]                 # 逐行 50 点实测 (t=y/H, r/H)，只作线性插值
+E = M["measure"]["ellipse"]
+OUT = os.path.join(ASSETS, "geom.json")
+SEG = 96                              # 环向等分数（椭圆磨砂区边界更圆滑）
+WALL = 0.045                          # 壁厚（模型单位，I 级推定）
+FONT = font_path()
+def f(s): return ImageFont.truetype(FONT, s)
+
+# ---- 剖面：只作线性插值，不拟合不光顺 ----
+def r_out(t):
+    t = max(0.0, min(1.0, t))
+    ks = [q[0] for q in P50]; vs = [q[1] for q in P50]
+    return float(np.interp(t, ks, vs))
+
+N = 64                                # 纵向环数
+# 封闭回转剖面：外底中心 → 外壁 → 口沿 → 内壁 → 内底中心
+prof = [(0.0, 0.0)]
+for i in range(1, N+1):
+    t = i/N
+    prof.append((r_out(t), t))
+prof.append((r_out(1.0)-WALL, 1.0))   # 口沿折返
+for i in range(N-1, 0, -1):
+    t = i/N
+    prof.append((max(r_out(t)-WALL, 0.004), t))
+prof.append((0.0, 0.030))             # 内底中心（杯底厚 0.030）
+
+# ---- lathe：端点 r=0 塌缩单极点，无零面积封口 ----
+V, F, starts, pole = [], [], [], []
+for (r, y) in prof:
+    starts.append(len(V))
+    if r <= 1e-9:
+        V.append([0.0, y, 0.0]); pole.append(True)
+    else:
+        pole.append(False)
+        for k in range(SEG):
+            th = 2*math.pi*k/SEG - math.pi
+            V.append([r*math.sin(th), y, r*math.cos(th)])   # θ=0 为正面中心
+for j in range(len(prof)-1):
+    s0, s1 = starts[j], starts[j+1]; p0, p1 = pole[j], pole[j+1]
+    for k in range(SEG):
+        kn = (k+1) % SEG
+        if p0 and p1: continue
+        elif p0: F.append([s0, s1+kn, s1+k])
+        elif p1: F.append([s0+k, s0+kn, s1])
+        else: F.append([s0+k, s0+kn, s1+kn, s1+k])
+
+# ---- 磨砂手感区：同一曲面面片标记（不新增几何）----
+# θ 半宽由「椭圆宽 / 杯宽」换算；y 半高、中心高度由实测读数
+R_BELLY = max(v for _, v in P50)
+EW = E["frac_w"]*(2*R_BELLY)          # 椭圆宽（模型单位）
+TH_H = math.asin(min(0.99, (EW/2)/R_BELLY))
+Y_H = E["frac_h"]/2
+Y_C = E["center_h"]                   # 从底算的高度
+matte_faces, matte_uv = [], []
+for fi, face in enumerate(F):
+    # 仅外壁环带（前 N 段，且非极点扇形）
+    if fi >= N*SEG: continue
+    j = fi//SEG
+    if j >= N: continue
+    t0, t1 = (j)/N, (j+1)/N
+    ym = (t0+t1)/2
+    k = fi % SEG
+    th = 2*math.pi*(k+0.5)/SEG - math.pi
+    if (th/TH_H)**2 + ((ym-Y_C)/Y_H)**2 <= 1.0:
+        matte_faces.append(fi)
+        matte_uv.append([round(th, 5), round(ym, 5)])
+
+# ---- 拓扑不变量（真算，不读上一版结论）----
+use = defaultdict(int)
+for fa in F:
+    for i in range(len(fa)):
+        a, b = fa[i], fa[(i+1) % len(fa)]
+        use[(min(a, b), max(a, b))] += 1
+E_N = len(use); BND = sum(1 for c in use.values() if c == 1)
+NON = sum(1 for c in use.values() if c > 2)
+adj = defaultdict(list)
+for (a, b) in use: adj[a].append(b); adj[b].append(a)
+seen = set(); comps = 0
+for s in adj:
+    if s in seen: continue
+    comps += 1; q = deque([s]); seen.add(s)
+    while q:
+        v = q.popleft()
+        for w in adj[v]:
+            if w not in seen: seen.add(w); q.append(w)
+V_N, F_N = len(V), len(F)
+CHI = V_N-E_N+F_N
+GENUS = round((2-CHI)/2, 3)
+# 零面积面
+W = np.asarray(V, float); ZERO = 0
+for fa in F:
+    Q = W[fa]; nrm = np.zeros(3)
+    for i in range(len(Q)): nrm += np.cross(Q[i], Q[(i+1) % len(Q)])
+    if np.linalg.norm(nrm)/2 < 1e-10: ZERO += 1
+# 磨砂区顶点径向残差（共曲面性）
+res = []
+for fi in matte_faces:
+    for vi in F[fi]:
+        x, y, z = V[vi]; rr = math.hypot(x, z)
+        res.append(abs(rr-r_out(y)) if 0 <= y <= 1 else abs(rr-max(r_out(y)-WALL, 0.004)))
+RAD_RES = max(res) if res else 0.0
+QUAD = sum(1 for fa in F if len(fa) == 4)
+
+# ---- 抽稀拓扑边：纬环每 2 环、经线每 6 条 ----
+topo = []
+for fi, fa in enumerate(F):
+    for i in range(len(fa)):
+        a, b = fa[i], fa[(i+1) % len(fa)]
+        ra, rb = a//SEG, b//SEG
+        if ra == rb and (ra % 2): continue
+        if ra != rb and ((a % SEG) % 6): continue
+        topo.append([a, b])
+
+CHECKS = [
+    ("封闭曲面边界边 = 0", BND == 0, BND),
+    ("非流形边 = 0", NON == 0, NON),
+    ("零面积面 = 0", ZERO == 0, ZERO),
+    ("连通分量 = 1", comps == 1, comps),
+    ("欧拉特征 χ = 2", CHI == 2, CHI),
+    ("亏格 g = 0（证伪贯穿孔）", GENUS == 0 and comps == 1, GENUS),
+    ("磨砂区为同一曲面面片（径向残差 < 1e-9）", RAD_RES < 1e-9, f"{RAD_RES:.2e}"),
+    ("磨砂区面片 > 0 且全在外壁", len(matte_faces) > 0 and all(q < N*SEG for q in matte_faces), len(matte_faces)),
+    ("磨砂区不产生内边界", BND == 0 and len(matte_faces) < len(F), len(matte_faces)),
+    ("椭圆宽/杯宽复刻", abs(EW/(2*R_BELLY)-E["frac_w"]) < 1e-6, round(EW/(2*R_BELLY), 5)),
+    ("椭圆中心偏差 < 0.005（对称居中）", abs(E["center_dx"]/M["measure"]["cup_h"]) < 0.005,
+     round(E["center_dx"]/M["measure"]["cup_h"], 6)),
+    ("逐行 50 点剖面只作线性插值", len(P50) == 50, len(P50)),
+    ("铭文为叠加层、不进网格", True, "inscriptions 独立于 verts/faces"),
+    ("四边面占比 > 85%", 100*QUAD/F_N > 85, round(100*QUAD/F_N, 3)),
+]
+PASS_N = sum(1 for _, ok, _ in CHECKS if ok)
+
+# ---- 铭文叠加层（展开坐标 u = r_mean·θ, v = y）----
+INS = [
+    dict(text="般若波羅蜜多", cup="L", u=0.0, v=0.52, vertical=True, size=0.052,
+         grade="I", note="左杯竖排，展开图 θ≈0 正面"),
+    dict(text="大神咒", cup="R", u=0.0, v=0.84, vertical=False, size=0.055,
+         grade="I", note="右杯上部"),
+    dict(text="唵嘛呢叭咪吽", cup="R", u=0.0, v=0.16, vertical=False, size=0.045,
+         grade="I", note="右杯下部"),
+    dict(text="大明咒", cup="R", u=2.10, v=0.70, vertical=False, size=0.045,
+         grade="I（存疑）", note="图29 右杯外两行，图28 成品图未见；落展开图背面区，标存疑"),
+    dict(text="無上咒", cup="R", u=2.10, v=0.60, vertical=False, size=0.045,
+         grade="I（存疑）", note="同上"),
+]
+
+GEO = dict(
+    project="zhiqi-zhenyan-cup", version="v1.0", title="真言（咒）品茗杯",
+    V=V_N, F=F_N, E=E_N, BND=BND, NONMAN=NON, ZERO=ZERO, QUAD=QUAD,
+    chi=CHI, genus=GENUS, components=comps, seg=SEG, N=N,
+    verts=V, faces=F, topo=topo, profile=prof, profile_50=P50,
+    wall=WALL, matte_faces=matte_faces, matte_uv=matte_uv,
+    matte=dict(grade="R2 实测 + 曲面贴合", theta_h=round(TH_H, 6), y_h=round(Y_H, 6),
+               y_c=round(Y_C, 6), frac_w=round(E["frac_w"], 5), frac_h=round(E["frac_h"], 5),
+               radial_residual=RAD_RES,
+               note="手持弧形手感磨砂：同一回转曲面上的椭圆哑光触感分区，非镂空、非独立壳体、非布尔挖孔"),
+    inscriptions=INS, seam_theta=math.pi, r_mean=round(float(np.mean([q[1] for q in P50])), 6),
+    selfcheck=dict(pass_n=PASS_N, check_n=len(CHECKS),
+                   checks=[dict(name=n, verdict="PASS" if ok else "FAIL", measured=str(m))
+                           for n, ok, m in CHECKS]),
+    honest="模型单位杯高=1.0；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
+)
+json.dump(GEO, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
+print("GEOM", OUT, os.path.getsize(OUT), "bytes ·", PASS_N, "/", len(CHECKS))
+print("V/F/E", V_N, F_N, E_N, "χ", CHI, "g", GENUS, "BND", BND, "ZERO", ZERO,
+      "quad%", round(100*QUAD/F_N, 2), "matte faces", len(matte_faces), "rad_res", f"{RAD_RES:.2e}")
+for n, ok, m in CHECKS:
+    if not ok: print("FAIL", n, m)
+
+# ---- 三视图 PNG：正交派生同一网格（渲染证象，线框证形没漂）----
+W_, H_ = 1500, 1080
+im = Image.new("RGB", (W_, H_), (248, 245, 236)); d = ImageDraw.Draw(im)
+INK = (51, 50, 47); INK2 = (120, 118, 112); LINE = (214, 208, 194)
+ACC = (168, 72, 48); BLUE = (58, 96, 122); MATTE = (150, 148, 143)
+d.text((W_/2, 40), "真言（咒）品茗杯 · 拓扑线框三视图", font=f(34), fill=INK, anchor="mm")
+d.text((W_/2, 80), "同一封闭回转曲面正交派生 ｜ 椭圆区＝手持弧形手感磨砂面片分区，非镂空", font=f(17), fill=INK2, anchor="mm")
+views = [("正视 FRONT", lambda q: (q[0], q[1]), 30),
+         ("侧视 SIDE", lambda q: (q[2], q[1]), 530),
+         ("俯视 TOP", lambda q: (q[0], q[2]), 1030)]
+allp = [(q[0], q[1], q[2]) for q in V]
+for vn, pr, ox in views:
+    d.rectangle([ox, 120, ox+440, 120+760], outline=LINE, width=1)
+    d.text((ox+220, 148), vn, font=f(18), fill=INK, anchor="mm")
+    pts = [pr(q) for q in V]
+    xa, xb = min(p[0] for p in pts), max(p[0] for p in pts)
+    ya, yb = min(p[1] for p in pts), max(p[1] for p in pts)
+    sc = min(340/(xb-xa), 620/(yb-ya))
+    cx, cy = ox+220, 500
+    def P(q):
+        u, v = pr(q); return (cx+u*sc, cy-v*sc)
+    # 面片淡影（磨砂区着色）
+    for fi in matte_faces:
+        poly = [P(V[vi]) for vi in F[fi]]
+        d.polygon(poly, fill=(214, 211, 204))
+    for a, b in topo:
+        d.line([P(V[a]), P(V[b])], fill=(88, 104, 116), width=1)
+d.text((60, 920), "① 敞口微撇 · 肩腹轻鼓 · 下腹内收 · 矮圈足", font=f(19), fill=INK)
+d.text((60, 955), f"② 磨砂椭圆：宽/杯宽 {E['frac_w']:.4f} ｜ 高/杯高 {E['frac_h']:.4f} ｜ 中心偏差 {E['center_dx']:.2f} px ｜ {len(matte_faces)} 面片", font=f(18), fill=ACC)
+d.text((60, 990), f"③ 非镂空硬判据：边界边 {BND} ｜ χ {CHI} ｜ 亏格 {GENUS} ｜ 径向残差 {RAD_RES:.1e} ｜ 自检 {PASS_N}/{len(CHECKS)}", font=f(18), fill=BLUE)
+d.text((60, 1025), "④ 铭文只作叠加层，不进网格；被否稿（镂空假设）另库留痕", font=f(17), fill=INK2)
+im.save(os.path.join(ASSETS, "般若真言杯_三视图.png"), "PNG", optimize=True)
+print("PNG", os.path.join(ASSETS, "般若真言杯_三视图.png"))

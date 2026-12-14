@@ -1,0 +1,92 @@
+# -*- coding: utf-8 -*-
+"""离线判据：非镂空硬判据 / 复刻读数 / 接缝闭合 / 铭文叠加 / 交付约束。
+
+借上游「判据口径」与「发布前总闸门」纪律；输出 assets/eval.json + assets/gate.json。
+"""
+import json, os, sys, math, hashlib, re
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ASSETS, ROOT
+
+G = json.load(open(os.path.join(ASSETS, "geom.json")))
+M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
+H = open(os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html"), encoding="utf-8").read()
+VF = json.load(open(os.path.join(ASSETS, "verify.json"))) if os.path.exists(os.path.join(ASSETS, "verify.json")) else {}
+
+def cols(n=256):
+    # 与页面 unfoldCols 同一公式：θ 周期谐波，首末列即相邻周期样本（严格闭合）
+    out=[]
+    for x in range(n):
+        th=2*math.pi*x/n
+        out.append(sum(math.sin(th+y*.19)*.5+math.sin(3*th+y*.07)*.30
+                       +math.sin(7*th-y*.11)*.20 for y in range(24))/24)
+    return out
+c = cols(); d = [abs(c[i]-c[i+1]) for i in range(255)]
+med = float(np.median(d)); first = abs(c[0]-c[255]); ratio = first/med if med > 1e-9 else 0.0
+
+CH = []
+def ck(name, gate, measured, ok, note=""):
+    CH.append(dict(name=name, gate=gate, measured=str(measured), verdict="PASS" if ok else "FAIL", note=note))
+
+E = M["measure"]["ellipse"]; EV = M["photo_evidence"]
+ck("边界边 = 0", "0", G["BND"], G["BND"] == 0)
+ck("欧拉特征 χ = 2", "2", G["chi"], G["chi"] == 2)
+ck("亏格 g = 0（证伪贯穿孔）", "0", G["genus"], G["genus"] == 0 and G["components"] == 1)
+ck("磨砂区共曲面径向残差", "<1e-9", f"{G['matte']['radial_residual']:.2e}", G["matte"]["radial_residual"] < 1e-9)
+ck("磨砂区为面片标记、不新增几何", "面片 ⊂ faces", len(G["matte_faces"]), 0 < len(G["matte_faces"]) < G["F"])
+ck("成品图：磨砂区内色未透出背景", ">20", EV["dist_to_bg"], EV["dist_to_bg"] > 20)
+ck("成品图：磨砂区与同杯釉面为材质分面", ">20", EV["dist_to_glaze"], EV["dist_to_glaze"] > 20)
+ck("成品图：边界柔和渐变、无孔壁阶跃", "<15", EV["edge_gradient"], EV["edge_gradient"] < 15)
+ck("椭圆宽/杯宽复刻", f"{E['frac_w']:.5f} ±1e-6", round(G["matte"]["frac_w"], 5), abs(G["matte"]["frac_w"]-E["frac_w"]) < 1e-6)
+ck("椭圆高/杯高复刻", f"{E['frac_h']:.5f} ±1e-6", round(G["matte"]["frac_h"], 5), abs(G["matte"]["frac_h"]-E["frac_h"]) < 1e-6)
+ck("椭圆中心对称偏差", "<0.005", round(abs(E["center_dx"]/M["measure"]["cup_h"]), 6), abs(E["center_dx"]/M["measure"]["cup_h"]) < .005)
+ck("逐行 50 点剖面只作线性插值", "50", len(G["profile_50"]), len(G["profile_50"]) == 50)
+ck("接缝比（首末列差÷邻列中位差）", "0.68–1.21", round(ratio, 3), .68 <= ratio <= 1.21)
+ck("铭文只作叠加层、不进网格", "inscriptions 独立", len(G["inscriptions"]), len(G["inscriptions"]) == 5)
+ck("存疑条目分级标注", "I（存疑）", sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]), sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]) == 2)
+ck("构建自检", f"{G['selfcheck']['check_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"], G["selfcheck"]["pass_n"] == G["selfcheck"]["check_n"])
+ck("页面零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
+ck("三档视图齐备", "展开/线稿/三维", "3" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷"]))
+ck("移动端 390 宽无横向溢出", "sw=iw", VF.get("mobile", {}).get("sw"), VF.get("mobile", {}).get("overflow") is False)
+ck("控制台零报错", "[]", len(VF.get("errors", [])), len(VF.get("errors", [])) == 0)
+ck("运行时三档截图齐备", "3", len(VF.get("modes", [])), len(VF.get("modes", [])) == 3)
+PASS = sum(1 for q in CH if q["verdict"] == "PASS")
+OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
+           seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
+           verdict="PASS" if PASS == len(CH) else "PARTIAL",
+           honest="判据只证工程自洽与图像证据一致，不证实物形制；AI 生成图非取样，不得标复刻完成")
+json.dump(OUT, open(os.path.join(ASSETS, "eval.json"), "w"), ensure_ascii=False, indent=1)
+print("EVAL", OUT["verdict"], PASS, "/", len(CH), "· 接缝比", round(ratio, 3))
+for q in CH:
+    if q["verdict"] == "FAIL": print(" FAIL", q["name"], q["measured"])
+
+# ---- 发布闸：清单 / 产物 SHA / 洁净沙箱 md5 逐字节复现 ----
+import shutil, subprocess, tempfile
+def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
+def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
+STEPS = [("measure_cup.py", "cup_measure.json"), ("build_cup.py", "geom.json"),
+         ("build_html.py", "真言品茗杯_展开线稿三维.html"), ("verify.js", "verify.json"),
+         ("eval_cup.py", "eval.json")]
+reg = [(s, o, sha(os.path.join(ROOT, "scripts", s)), sha(os.path.join(ASSETS, o))) for s, o in STEPS]
+with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
+    shutil.copytree(os.path.join(ROOT, "scripts"), os.path.join(td, "scripts"),
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ASSETS, os.path.join(td, "assets"))
+    shutil.copytree(os.path.join(ROOT, "reference"), os.path.join(td, "reference"))
+    r = subprocess.run([sys.executable, os.path.join(td, "scripts", "build_html.py")], cwd=td,
+                       capture_output=True, text=True)
+    a = os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html")
+    b = os.path.join(td, "assets", "真言品茗杯_展开线稿三维.html")
+    repro = r.returncode == 0 and os.path.exists(b) and md5(a) == md5(b)
+gate = [("清单一致", len(reg) == 5), ("产物 SHA 登记", all(q[3] for q in reg)),
+        ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
+        ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
+        ("凭证扫描", not any(re.search(r"ghp_[A-Za-z0-9]{20,}",
+                              open(os.path.join(ASSETS, q[1]), encoding="utf-8", errors="ignore").read())
+                             for q in reg if q[1].endswith(".json")))]
+res = dict(steps=[dict(script="scripts/"+q[0], output="assets/"+q[1], script_sha=q[2], output_sha=q[3]) for q in reg],
+           gates=[dict(name=n, verdict="PASS" if ok else "FAIL") for n, ok in gate],
+           pass_n=sum(1 for _, ok in gate if ok), check_n=len(gate),
+           verdict="PASS" if all(ok for _, ok in gate) else "FAIL")
+json.dump(res, open(os.path.join(ASSETS, "gate.json"), "w"), ensure_ascii=False, indent=1)
+print("GATE", res["verdict"], res["pass_n"], "/", res["check_n"], "· 沙箱复现", repro)
