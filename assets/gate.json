@@ -7,28 +7,34 @@
    "output_sha": "1fae8380e66ee6f55b31ab1194cd93165ee5b7eaa7f8d8c97f457ada4e70d725"
   },
   {
+   "script": "scripts/haptic_arc.py",
+   "output": "assets/haptic.json",
+   "script_sha": "76ccc5176fdda0752767c45a2494273da5be52ef17b0a4240ef97f1f9821140d",
+   "output_sha": "6ea692da1519edf057bf4f2acaf7886a0e41f982795c6b8f09b7901899d88fba"
+  },
+  {
    "script": "scripts/build_cup.py",
    "output": "assets/geom.json",
-   "script_sha": "342438c3b2b36f2a668fcfa0da0f5bc01f5f6ba72ded22a6c903e4291b7c3a47",
-   "output_sha": "e9d592c0f65ec3910cac500a4ed9d35e64787919e1386010171d8d2320e86cb7"
+   "script_sha": "d77bb1c35650ba013faad601c32d3321900cde30316d530945923c810ebd902c",
+   "output_sha": "6458c995fa996c7266a518fbf2fb497b71ecd5b8ec027837882646bcc56e562a"
   },
   {
    "script": "scripts/build_html.py",
    "output": "assets/真言品茗杯_展开线稿三维.html",
-   "script_sha": "ffe118b17a17ac9f77a0b5f95e4122db73913154f08779491db12f21679af815",
-   "output_sha": "39da0c55ac6090a7ae70bdd9a47534d981f7ff50c240ff146f3616ebc767f778"
+   "script_sha": "65a87923ec57bfb4f58dfec587c68cc6a7e012ebd58333b764ed231e5918f553",
+   "output_sha": "d8613fb1a9159897982598f629e0cd67fdf574faa9bd824b18598690e7858353"
   },
   {
    "script": "scripts/verify.js",
    "output": "assets/verify.json",
-   "script_sha": "a538e87c63e580373ff20232544660817b345ce3078957fe2ac2eaec296bc896",
-   "output_sha": "0da5176ad3ca02815f105bdbf394061f9fc1251a0bcfbb2fa88fe30b7fb64e6a"
+   "script_sha": "dfa4e0895e3c19b0dc8cb70b23d7c580b21910d34053c47f9999b409385f9071",
+   "output_sha": "fb30824d75e245215e25421b59c94647dc65684d5a2d1564be498678ad6c3fcb"
   },
   {
    "script": "scripts/eval_cup.py",
    "output": "assets/eval.json",
-   "script_sha": "00831100220de0d872c239ca7ab90425da230762cae92362a21b17987b1aeed7",
-   "output_sha": "f467c9f02d7119e864156f52f93b21d9174932ee45f14fc9d1ee7e19cdee2a2d"
+   "script_sha": "a78202741b64e13cdaa6bc835a986af652e4a53c995f36540f0afa1c524f7480",
+   "output_sha": "5f367249fab80514efd7b9a7e15c3a865e6d3266e3f4c503dbc95e2a0f490149"
   }
  ],
  "gates": [
@@ -53,11 +59,19 @@
    "verdict": "PASS"
   },
   {
+   "name": "检验侧独立（不读施工产物）",
+   "verdict": "PASS"
+  },
+  {
+   "name": "裁决幂等（两次运行 hash 同）",
+   "verdict": "PASS"
+  },
+  {
    "name": "凭证扫描",
    "verdict": "PASS"
   }
  ],
- "pass_n": 6,
- "check_n": 6,
+ "pass_n": 8,
+ "check_n": 8,
  "verdict": "PASS"
 }

@@ -7,7 +7,7 @@
 
 输出 assets/geom.json（含自检）、assets/般若真言杯_三视图.png。
 """
-import json, os, sys, math
+import json, os, sys, math, shutil
 from collections import defaultdict, deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -15,6 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _paths import ASSETS, font_path
 
 M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
+PARAM_PATH = os.path.join(ASSETS, "cup_params.json")
+PARAM = json.load(open(PARAM_PATH)) if os.path.exists(PARAM_PATH) else {"dish_depth": 0.0}
+DISH = float(PARAM.get("dish_depth", 0.0))
 P50 = M["profile_50"]                 # 逐行 50 点实测 (t=y/H, r/H)，只作线性插值
 E = M["measure"]["ellipse"]
 OUT = os.path.join(ASSETS, "geom.json")
@@ -61,13 +64,40 @@ for j in range(len(prof)-1):
         elif p1: F.append([s0+k, s0+kn, s1])
         else: F.append([s0+k, s0+kn, s1+kn, s1+k])
 
-# ---- 磨砂手感区：同一曲面面片标记（不新增几何）----
-# θ 半宽由「椭圆宽 / 杯宽」换算；y 半高、中心高度由实测读数
+# 椭圆域：θ 半宽由「椭圆宽/杯宽」换算；y 半高、中心高度取实测读数
 R_BELLY = max(v for _, v in P50)
-EW = E["frac_w"]*(2*R_BELLY)          # 椭圆宽（模型单位）
+EW = E["frac_w"]*(2*R_BELLY)
 TH_H = math.asin(min(0.99, (EW/2)/R_BELLY))
 Y_H = E["frac_h"]/2
-Y_C = E["center_h"]                   # 从底算的高度
+Y_C = E["center_h"]
+
+# ---- v1.1 施工侧：径向内收的 C¹ 位移场，形成「手持弧形」凹弧触感面 ----
+# 只改外壁顶点的径向坐标；拓扑、面数、面片标记完全不变 → 仍非镂空
+def _theta_of(k): return 2*math.pi*k/SEG - math.pi
+def _bump(th, t):
+    rho2 = (th/TH_H)**2 + ((t-Y_C)/Y_H)**2
+    return (1-rho2)**2 if rho2 < 1.0 else 0.0
+def _outer_idx(j, k): return 1+(j-1)*SEG+k
+DISH_MOVED = 0
+if DISH > 0:
+    for j in range(1, N+1):
+        t = j/N; r0 = r_out(t)
+        for k in range(SEG):
+            th = _theta_of(k); b = _bump(th, t)
+            if b <= 0: continue
+            r = r0-DISH*b; i = _outer_idx(j, k)
+            V[i][0] = r*math.sin(th); V[i][2] = r*math.cos(th)
+            DISH_MOVED += 1
+# 被否稿不销毁：v1.0 纯颜色分区网格另库留痕（一次性）
+_ARCH = os.path.join(os.path.dirname(OUT), "..", "archive", "v1.0_纯颜色分区_geom.json")
+if not os.path.exists(_ARCH):
+    json.dump(dict(note="v1.0 被否稿：磨砂区仅颜色面片标记、曲面 r_out(t) 未变；"
+                        "v1.1 改为 C¹ 凹弧位移场。完整网格见 master 历史。",
+                   dish_depth=0.0, profile_50=P50, seg=SEG, N=N, wall=WALL,
+                   matte=dict(theta_h=TH_H, y_h=Y_H, y_c=Y_C)),
+              open(_ARCH, "w"), ensure_ascii=False, indent=1)
+
+# ---- 磨砂手感区：同一曲面面片标记（不新增几何）----
 matte_faces, matte_uv = [], []
 for fi, face in enumerate(F):
     # 仅外壁环带（前 N 段，且非极点扇形）
@@ -114,9 +144,25 @@ res = []
 for fi in matte_faces:
     for vi in F[fi]:
         x, y, z = V[vi]; rr = math.hypot(x, z)
-        res.append(abs(rr-r_out(y)) if 0 <= y <= 1 else abs(rr-max(r_out(y)-WALL, 0.004)))
+        th = math.atan2(x, z)
+        expect = r_out(y)-DISH*_bump(th, y) if 0 <= y <= 1 else max(r_out(y)-WALL, 0.004)
+        res.append(abs(rr-expect))
 RAD_RES = max(res) if res else 0.0
 QUAD = sum(1 for fa in F if len(fa) == 4)
+# 手感量（施工侧由成品网格重算，不读裁决侧结论）
+WMARGIN, FLIPS = WALL, 0
+for j in range(1, N+1):
+    t = j/N; jj = 65+(N-j)
+    for k in range(SEG):
+        i = _outer_idx(j, k); th = _theta_of(k)
+        if _bump(th, t) <= 0: continue
+        r = math.hypot(V[i][0], V[i][2]); ri = max(r_out(t)-WALL, 0.004)
+        WMARGIN = min(WMARGIN, r-ri)
+        if 66 <= jj <= 128:
+            ii = 1+(jj-1)*SEG+k
+            if r <= math.hypot(V[ii][0], V[ii][2]): FLIPS += 1
+EDGE_C1 = abs(_bump(TH_H*0.999, Y_C))/0.001
+CONTACT_ARC = 2*max(q[1] for q in P50)*TH_H
 
 # ---- 抽稀拓扑边：纬环每 2 环、经线每 6 条 ----
 topo = []
@@ -135,7 +181,7 @@ CHECKS = [
     ("连通分量 = 1", comps == 1, comps),
     ("欧拉特征 χ = 2", CHI == 2, CHI),
     ("亏格 g = 0（证伪贯穿孔）", GENUS == 0 and comps == 1, GENUS),
-    ("磨砂区为同一曲面面片（径向残差 < 1e-9）", RAD_RES < 1e-9, f"{RAD_RES:.2e}"),
+    ("磨砂区共凹弧曲面族（径向残差 < 1e-9）", RAD_RES < 1e-9, f"{RAD_RES:.2e}"),
     ("磨砂区面片 > 0 且全在外壁", len(matte_faces) > 0 and all(q < N*SEG for q in matte_faces), len(matte_faces)),
     ("磨砂区不产生内边界", BND == 0 and len(matte_faces) < len(F), len(matte_faces)),
     ("椭圆宽/杯宽复刻", abs(EW/(2*R_BELLY)-E["frac_w"]) < 1e-6, round(EW/(2*R_BELLY), 5)),
@@ -144,6 +190,11 @@ CHECKS = [
     ("逐行 50 点剖面只作线性插值", len(P50) == 50, len(P50)),
     ("铭文为叠加层、不进网格", True, "inscriptions 独立于 verts/faces"),
     ("四边面占比 > 85%", 100*QUAD/F_N > 85, round(100*QUAD/F_N, 3)),
+    ("凹深由预注册裁决采纳", DISH == PARAM.get("dish_depth"), DISH),
+    ("C¹ 过渡（椭圆边界位移一阶量 ≤0.005）", EDGE_C1 <= 0.005, round(EDGE_C1, 6)),
+    ("壁厚余量 ≥0.010（凹而不穿壁）", WMARGIN >= 0.010, round(WMARGIN, 6)),
+    ("径向单调、无翻转（外壁恒 > 内壁）", FLIPS == 0, FLIPS),
+    ("位移不改面数/拓扑", F_N == len(F) and BND == 0, f"{F_N} f"),
 ]
 PASS_N = sum(1 for _, ok, _ in CHECKS if ok)
 
@@ -162,7 +213,7 @@ INS = [
 ]
 
 GEO = dict(
-    project="zhiqi-zhenyan-cup", version="v1.0", title="真言（咒）品茗杯",
+    project="zhiqi-zhenyan-cup", version="v1.1", title="真言（咒）品茗杯",
     V=V_N, F=F_N, E=E_N, BND=BND, NONMAN=NON, ZERO=ZERO, QUAD=QUAD,
     chi=CHI, genus=GENUS, components=comps, seg=SEG, N=N,
     verts=V, faces=F, topo=topo, profile=prof, profile_50=P50,
@@ -170,12 +221,26 @@ GEO = dict(
     matte=dict(grade="R2 实测 + 曲面贴合", theta_h=round(TH_H, 6), y_h=round(Y_H, 6),
                y_c=round(Y_C, 6), frac_w=round(E["frac_w"], 5), frac_h=round(E["frac_h"], 5),
                radial_residual=RAD_RES,
-               note="手持弧形手感磨砂：同一回转曲面上的椭圆哑光触感分区，非镂空、非独立壳体、非布尔挖孔"),
+               note="手持弧形手感磨砂：同一封闭曲面上的 C¹ 凹弧触感面 + 哑光面片标记；"
+                    "非镂空、非独立壳体、非布尔挖孔"),
     inscriptions=INS, seam_theta=math.pi, r_mean=round(float(np.mean([q[1] for q in P50])), 6),
+    dish_depth=DISH, dish_moved_vertices=DISH_MOVED,
+    haptic=dict(dish_depth=DISH, theta_h=round(TH_H, 6), y_h=round(Y_H, 6), y_c=round(Y_C, 6),
+                contact_arc=round(CONTACT_ARC, 6), contact_span_y=round(2*Y_H, 6),
+                wall_margin=round(WMARGIN, 6), edge_c1=round(EDGE_C1, 6), radial_flips=FLIPS,
+                co_residual=RAD_RES, moved_vertices=DISH_MOVED,
+                grade="I（凹深推定）+ R2（椭圆域读数）+ A（环向等分）",
+                note="手持弧形＝径向内收 C¹ 位移场形成的凹弧触感面；哑光为其材质注记，非镂空"),
+    instances=[
+        dict(cup="L", label="左杯 · 光面（般若波羅蜜多）", x=-0.40, haptic=False,
+             inscriptions=["般若波羅蜜多"]),
+        dict(cup="R", label="右杯 · 手持弧形手感磨砂", x=0.40, haptic=True,
+             inscriptions=["大神咒", "唵嘛呢叭咪吽", "大明咒", "無上咒"]),
+    ],
     selfcheck=dict(pass_n=PASS_N, check_n=len(CHECKS),
                    checks=[dict(name=n, verdict="PASS" if ok else "FAIL", measured=str(m))
                            for n, ok, m in CHECKS]),
-    honest="模型单位杯高=1.0；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
+    honest="模型单位杯高=1.0；凹深属 I 级推定；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
 )
 json.dump(GEO, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
 print("GEOM", OUT, os.path.getsize(OUT), "bytes ·", PASS_N, "/", len(CHECKS))

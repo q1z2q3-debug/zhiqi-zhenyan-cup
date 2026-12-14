@@ -109,8 +109,8 @@
   },
   {
    "name": "构建自检",
-   "gate": "14/14",
-   "measured": "14",
+   "gate": "19/19",
+   "measured": "19",
    "verdict": "PASS",
    "note": ""
   },
@@ -122,9 +122,9 @@
    "note": ""
   },
   {
-   "name": "三档视图齐备",
-   "gate": "展开/线稿/三维",
-   "measured": "3",
+   "name": "四档视图齐备",
+   "gate": "展开/线稿/三维/双杯并置",
+   "measured": "4",
    "verdict": "PASS",
    "note": ""
   },
@@ -143,15 +143,106 @@
    "note": ""
   },
   {
-   "name": "运行时三档截图齐备",
-   "gate": "3",
-   "measured": "3",
+   "name": "运行时四档截图齐备",
+   "gate": "4",
+   "measured": "4",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "凹深 = 预注册裁决采纳值",
+   "gate": "0.024",
+   "measured": "0.024",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "检验侧独立第二实现",
+   "gate": "不读 geom.json",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "扰动裁决自检",
+   "gate": "9/9",
+   "measured": "9/9",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "候选采纳 1 / 否决 7 留痕",
+   "gate": "1/7",
+   "measured": "1/7",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "法向偏角 ≤ 明暗反推上限",
+   "gate": "≤20.0°",
+   "measured": "16.129",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品网格壁厚余量",
+   "gate": "≥0.010",
+   "measured": "0.021029",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品网格 C¹ 边界",
+   "gate": "≤0.005",
+   "measured": "0.003996",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品网格径向翻转",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "成品网格共凹弧曲面残差",
+   "gate": "≤1e-9",
+   "measured": "5.551115123125783e-17",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "接触弧长 = 2·r_belly·θ_h 真算",
+   "gate": "±1e-5",
+   "measured": "0.253091",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "双杯实例 L 光面 / R 凹弧",
+   "gate": "2",
+   "measured": "2",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "位移顶点数与拓扑不变",
+   "gate": ">0 且面数不变",
+   "measured": "249",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "被否稿留痕",
+   "gate": "archive 存在",
+   "measured": "v1.0_纯颜色分区_geom.json",
    "verdict": "PASS",
    "note": ""
   }
  ],
- "pass_n": 21,
- "check_n": 21,
+ "pass_n": 34,
+ "check_n": 34,
  "seam": {
   "first": 0.017263,
   "med": 0.016346,

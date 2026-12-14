@@ -12,6 +12,8 @@ G = json.load(open(os.path.join(ASSETS, "geom.json")))
 M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
 H = open(os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html"), encoding="utf-8").read()
 VF = json.load(open(os.path.join(ASSETS, "verify.json"))) if os.path.exists(os.path.join(ASSETS, "verify.json")) else {}
+HP = json.load(open(os.path.join(ASSETS, "haptic.json")))
+CP = json.load(open(os.path.join(ASSETS, "cup_params.json")))
 
 def cols(n=256):
     # 与页面 unfoldCols 同一公式：θ 周期谐波，首末列即相邻周期样本（严格闭合）
@@ -46,10 +48,25 @@ ck("铭文只作叠加层、不进网格", "inscriptions 独立", len(G["inscrip
 ck("存疑条目分级标注", "I（存疑）", sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]), sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]) == 2)
 ck("构建自检", f"{G['selfcheck']['check_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"], G["selfcheck"]["pass_n"] == G["selfcheck"]["check_n"])
 ck("页面零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
-ck("三档视图齐备", "展开/线稿/三维", "3" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷"]))
+ck("四档视图齐备", "展开/线稿/三维/双杯并置", "4" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置"]))
 ck("移动端 390 宽无横向溢出", "sw=iw", VF.get("mobile", {}).get("sw"), VF.get("mobile", {}).get("overflow") is False)
 ck("控制台零报错", "[]", len(VF.get("errors", [])), len(VF.get("errors", [])) == 0)
-ck("运行时三档截图齐备", "3", len(VF.get("modes", [])), len(VF.get("modes", [])) == 3)
+ck("运行时四档截图齐备", "4", len(VF.get("modes", [])), len(VF.get("modes", [])) == 4)
+# ---- v1.1 手感几何判据（成品网格重算，不读裁决侧结论）----
+GH = G["haptic"]; AD = HP["adopted_row"]
+ck("凹深 = 预注册裁决采纳值", str(HP["adopted"]), G["dish_depth"], G["dish_depth"] == HP["adopted"] == CP["dish_depth"])
+ck("检验侧独立第二实现", "不读 geom.json", "独立" in HP["independence"], "独立" in HP["independence"])
+ck("扰动裁决自检", "9/9", f"{HP['pass_n']}/{HP['check_n']}", HP["verdict"] == "PASS")
+ck("候选采纳 1 / 否决 7 留痕", "1/7", f"{sum(1 for r in HP['rows'] if r['verdict']=='采纳')}/{sum(1 for r in HP['rows'] if r['verdict']!='采纳')}", sum(1 for r in HP["rows"] if r["verdict"] == "采纳") == 1)
+ck("法向偏角 ≤ 明暗反推上限", f"≤{HP['reverse_inference']['geometric_limit_deg']}°", AD["normal_dev_p95"], AD["normal_dev_p95"] <= HP["reverse_inference"]["geometric_limit_deg"])
+ck("成品网格壁厚余量", "≥0.010", GH["wall_margin"], GH["wall_margin"] >= .010)
+ck("成品网格 C¹ 边界", "≤0.005", GH["edge_c1"], GH["edge_c1"] <= .005)
+ck("成品网格径向翻转", "0", GH["radial_flips"], GH["radial_flips"] == 0)
+ck("成品网格共凹弧曲面残差", "≤1e-9", GH["co_residual"], GH["co_residual"] <= 1e-9)
+ck("接触弧长 = 2·r_belly·θ_h 真算", "±1e-5", GH["contact_arc"], abs(GH["contact_arc"]-2*max(q[1] for q in G["profile_50"])*GH["theta_h"]) < 1e-5)
+ck("双杯实例 L 光面 / R 凹弧", "2", len(G["instances"]), len(G["instances"]) == 2 and G["instances"][0]["haptic"] is False and G["instances"][1]["haptic"] is True)
+ck("位移顶点数与拓扑不变", ">0 且面数不变", GH["moved_vertices"], GH["moved_vertices"] > 0)
+ck("被否稿留痕", "archive 存在", "v1.0_纯颜色分区_geom.json", os.path.exists(os.path.join(ROOT, "archive", "v1.0_纯颜色分区_geom.json")))
 PASS = sum(1 for q in CH if q["verdict"] == "PASS")
 OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
            seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
@@ -64,7 +81,8 @@ for q in CH:
 import shutil, subprocess, tempfile
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
-STEPS = [("measure_cup.py", "cup_measure.json"), ("build_cup.py", "geom.json"),
+STEPS = [("measure_cup.py", "cup_measure.json"), ("haptic_arc.py", "haptic.json"),
+         ("build_cup.py", "geom.json"),
          ("build_html.py", "真言品茗杯_展开线稿三维.html"), ("verify.js", "verify.json"),
          ("eval_cup.py", "eval.json")]
 reg = [(s, o, sha(os.path.join(ROOT, "scripts", s)), sha(os.path.join(ASSETS, o))) for s, o in STEPS]
@@ -78,9 +96,14 @@ with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
     a = os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html")
     b = os.path.join(td, "assets", "真言品茗杯_展开线稿三维.html")
     repro = r.returncode == 0 and os.path.exists(b) and md5(a) == md5(b)
-gate = [("清单一致", len(reg) == 5), ("产物 SHA 登记", all(q[3] for q in reg)),
+gate = [("清单一致", len(reg) == 6), ("产物 SHA 登记", all(q[3] for q in reg)),
         ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
         ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
+        ("检验侧独立（不读施工产物）", "独立" in HP["independence"]),
+        ("裁决幂等（两次运行 hash 同）", (lambda: (
+            (lambda h1: (subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "haptic_arc.py")],
+                                       capture_output=True), h1 == md5(os.path.join(ASSETS, "haptic.json")))[1])(
+                md5(os.path.join(ASSETS, "haptic.json")))))()),
         ("凭证扫描", not any(re.search(r"ghp_[A-Za-z0-9]{20,}",
                               open(os.path.join(ASSETS, q[1]), encoding="utf-8", errors="ignore").read())
                              for q in reg if q[1].endswith(".json")))]

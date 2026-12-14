@@ -28,6 +28,13 @@ D = dict(V=V, faces=G["faces"], topo=G["topo"], matte=G["matte_faces"],
          inscriptions=G["inscriptions"], profile50=G["profile_50"],
          theta_h=G["matte"]["theta_h"], y_h=G["matte"]["y_h"], y_c=G["matte"]["y_c"],
          r_mean=G["r_mean"], seam=G["seam_theta"],
+         dish=G["dish_depth"], haptic=G["haptic"], instances=G["instances"],
+         adopted=(lambda h: dict(D=h["adopted"], normal_dev_p95=h["adopted_row"]["normal_dev_p95"],
+                                 volume_delta_pct=h["adopted_row"]["volume_delta_pct"],
+                                 verdict=h["verdict"], pass_n=h["pass_n"], check_n=h["check_n"],
+                                 limit_deg=h["reverse_inference"]["geometric_limit_deg"],
+                                 lambert_deg=h["reverse_inference"]["lambert_equiv_deg"]))(
+             json.load(open(os.path.join(ASSETS, "haptic.json")))),
          meta=dict(V=G["V"], F=G["F"], E=G["E"], chi=G["chi"], genus=G["genus"],
                    BND=G["BND"], ZERO=G["ZERO"], matte_n=len(G["matte_faces"]),
                    rad_res=G["matte"]["radial_residual"],
@@ -56,7 +63,7 @@ button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 <canvas id="cv"></canvas>
 <div id="top">
  <button data-m="solid" class="on">① 三维釉面</button><button data-m="wire">② 线稿三视</button>
- <button data-m="unfold">③ 展开长卷</button><button id="bRef">P 参考衬底</button>
+ <button data-m="unfold">③ 展开长卷</button><button data-m="pair">④ 双杯并置</button><button id="bRef">P 参考衬底</button>
  <button id="bM">M 磨砂高亮</button><button id="bPanel">? 判据与口径</button>
 </div>
 <div id="hud"></div><div id="foot"></div><div id="panel"></div>
@@ -66,7 +73,7 @@ var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
 function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',resize);resize();
-var mode='solid',yaw=0,pitch=.10,zoom=1,spin=false,showRef=false,hiMatte=false,showPanel=false,cup='R';
+var mode='solid',yaw=0,pitch=.10,zoom=1,spin=false,showRef=false,hiMatte=false,showPanel=false,cup='R',viewScale=1;
 var IMGEL={};for(var k in IMG){var im=new Image();im.src=IMG[k];IMGEL[k]=im;}
 var INK='#33322f',INK2='#78746b',LINE='#d9d2c0',ACC='#a8482f',BLUE='#3a607a';
 
@@ -88,9 +95,19 @@ var SR=seamRatio();
 function rot(p){var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  var x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1]*cp-z*sp,zz=p[1]*sp+z*cp;
  return [x,y,zz];}
-function proj(p){var s=Math.min(W,H)*.40*zoom;return [W/2+p[0]*s,H/2+24-p[1]*s*.95,p[2]];}
-function drawSolid(){
- var rp=G.V.map(rot),P=rp.map(proj),fs=G.faces;
+function proj(p){var s=Math.min(W,H)*.40*zoom*viewScale;return [W/2+p[0]*s,H/2+24-p[1]*s*.95,p[2]];}
+/* 未变形顶点：由凹弧解析式反推（v1.0 纯颜色分区稿，供左杯光面实例） */
+function flatV(){var A=[];for(var i=0;i<G.V.length;i++){var q=G.V[i],x=q[0],y=q[1],z=q[2];
+ var rr=Math.hypot(x,z);if(rr>1e-9&&y>=0&&y<=1){var th=Math.atan2(x,z);
+  var rho2=(th/G.theta_h)*(th/G.theta_h)+((y-G.y_c)/G.y_h)*((y-G.y_c)/G.y_h);
+  if(rho2<1){var b=(1-rho2)*(1-rho2);var nr=rr+G.dish*b;
+   x=nr*Math.sin(th);z=nr*Math.cos(th);}}
+ A.push([x,y,z]);}return A;}
+var VFLAT=null;
+function drawSolid(){softRender(G.V,0,true,['大神咒','唵嘛呢叭咪吽']);}
+function softRender(VV,dx,matteOn,insList){
+ if(!VFLAT)VFLAT=flatV();
+ var rp=VV.map(function(q){var r=rot(q);return [r[0]+dx,r[1],r[2]];}),P=rp.map(proj),fs=G.faces;
  var mf={};G.matte.forEach(function(i){mf[i]=1;});
  var arr=[];
  for(var i=0;i<fs.length;i++){var f=fs[i],a=rp[f[0]],b=rp[f[1]],c=rp[f[2]];
@@ -103,7 +120,7 @@ function drawSolid(){
   arr.push([depth,i,lam]);}
  arr.sort(function(x,y){return x[0]-y[0];});
  for(var j=0;j<arr.length;j++){var i=arr[j][1],lam=arr[j][2],f=fs[i];
-  var matte=mf[i]===1;
+  var matte=matteOn&&mf[i]===1;
   /* 磨砂哑光：按椭圆归一距离柔和淡出，避免硬边深块被误读成开孔 */
   var t=1.0;
   if(matte){var uv=G.matteuv[G.matte.indexOf(i)];
@@ -120,12 +137,13 @@ function drawSolid(){
  }
  /* 铭文只作叠加层：取杯身正面曲面点投影后落字，随视角移动 */
  ctx.fillStyle='#2a3f73';ctx.textAlign='center';
- ctx.font=Math.round(Math.min(W,H)*.020)+'px "WenQuanYi Micro Hei",serif';
- [['大神咒',.84],['唵嘛呢叭咪吽',.16]].forEach(function(o){
-  var t=o[1],r=0;
+ ctx.font=Math.round(Math.min(W,H)*.020*viewScale+.006*Math.min(W,H))+'px "WenQuanYi Micro Hei",serif';
+ (insList||[]).forEach(function(txt){
+  var t=txt==='大神咒'?.84:(txt==='唵嘛呢叭咪吽'?.16:.52),r=0;
   for(var i=0;i<G.profile50.length;i++)if(G.profile50[i][0]<=t)r=G.profile50[i][1];
-  var p=proj(rot([0,t,r+0.004]));
-  ctx.fillText(o[0],p[0],p[1]);
+  var p=proj([rot([0,t,r+0.004])[0]+dx,rot([0,t,r+0.004])[1],rot([0,t,r+0.004])[2]]);
+  if(txt==='般若波羅蜜多'){for(var q=0;q<6;q++)ctx.fillText(txt[q],p[0],p[1]+(q-2.5)*18*viewScale);}
+  else ctx.fillText(txt,p[0],p[1]);
  });
  ctx.textAlign='left';
 }
@@ -182,6 +200,61 @@ function drawUnfold(){
    +' ／ 邻列中位差 '+SR.med.toFixed(4)+' ＝ 接缝比 '+SR.ratio.toFixed(3),x0,y0+uh+22);
  ctx.fillText('虚线椭圆＝手持弧形手感磨砂区（同一曲面面片分区，非镂空）｜蓝字＝铭文叠加层，不进网格 · C 切 L/R 杯',x0,y0+uh+42);
 }
+/* ---- ④ 双杯并置 + 凹弧手感剖面 ---- */
+function drawPair(){
+ viewScale=.56;var y00=60,yy=H*.60;
+ /* 两只杯：左光面（未变形）/右凹弧（成品网格） */
+ softRender(VFLAT||(VFLAT=flatV()),-0.40,false,['般若波羅蜜多']);
+ softRender(G.V,0.40,true,['大神咒','唵嘛呢叭咪吽']);
+ viewScale=1;
+ ctx.fillStyle=INK;ctx.font='14px "WenQuanYi Micro Hei",serif';ctx.textAlign='center';
+ ctx.fillText('左杯 · 光面（般若波羅蜜多）',W*.30,72);
+ ctx.fillText('右杯 · 手持弧形手感磨砂',W*.70,72);
+ ctx.textAlign='left';
+ /* 下半：θ=0 子午线凹弧剖面（变形前虚线 / 变形后实线） */
+ var bx=40,by=H*.70,bw=W*.46,bh=H*.24;
+ ctx.fillStyle='#fbf9f2';ctx.fillRect(bx,by,bw,bh);ctx.strokeStyle=LINE;ctx.strokeRect(bx,by,bw,bh);
+ ctx.fillStyle=INK2;ctx.font='12px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('θ=0 子午线剖面 · 凹弧手感面（同一张网格，非挖孔）',bx+10,by+18);
+ var rmax=Math.max.apply(null,G.profile50.map(function(q){return q[1];}))*1.15;
+ function rAt(t){var r=0;for(var i=0;i<G.profile50.length;i++)if(G.profile50[i][0]<=t)r=G.profile50[i][1];return r;}
+ function rhoAt(t){return (1-((t-G.y_c)/G.y_h)*((t-G.y_c)/G.y_h));}
+ function px(r){return bx+bw*.12+r/rmax*bw*.78;}
+ function py(t){return by+bh-t*bh*.86;}
+ /* 釉面参考（未变形） */
+ ctx.strokeStyle='rgba(58,96,122,.42)';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;ctx.beginPath();
+ for(var i=0;i<=100;i++){var t=i/100,X=px(rAt(t)),Y=py(t);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();ctx.setLineDash([]);
+ /* 凹弧曲面 */
+ ctx.strokeStyle=ACC;ctx.lineWidth=2.2;ctx.beginPath();
+ for(var i=0;i<=100;i++){var t=i/100,r=rAt(t)-G.dish*(t>=G.y_c-G.y_h&&t<=G.y_c+G.y_h?rhoAt(t)*rhoAt(t):0);
+  var X=px(r),Y=py(t);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();
+ /* 内壁线 */
+ ctx.strokeStyle='rgba(120,118,112,.5)';ctx.lineWidth=1;ctx.beginPath();
+ for(var i=0;i<=100;i++){var t=i/100,X=px(Math.max(rAt(t)-0.045,.004)),Y=py(t);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();
+ /* 凹深标注 */
+ var tc=G.y_c,ra=rAt(tc)-G.dish,rb=rAt(tc);
+ ctx.strokeStyle=ACC;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(ra),py(tc));ctx.lineTo(px(rb),py(tc));ctx.stroke();
+ ctx.fillStyle=ACC;ctx.font='12px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('D='+G.dish.toFixed(3),px(ra)-34,py(tc)-8);
+ ctx.fillStyle=INK2;ctx.fillText('虚线＝v1.0 釉面（被否稿）｜实线＝v1.1 凹弧｜灰线＝内壁',bx+10,by+bh-12);
+ /* 右栏手感量 */
+ var rx=W*.54,ry=H*.70;
+ ctx.fillStyle=INK;ctx.font='15px "WenQuanYi Micro Hei",serif';ctx.fillText('可复算的手感量（成品网格重算）',rx,ry+16);
+ var rows=[
+  '凹深 D（I 级推定）　'+G.dish.toFixed(3),
+  '横向接触弧长　'+G.haptic.contact_arc.toFixed(4),
+  '纵向接触跨距　'+G.haptic.contact_span_y.toFixed(4),
+  '法向偏角 p95　'+G.adopted.normal_dev_p95.toFixed(2)+'°（上限 '+G.adopted.limit_deg+'°）',
+  'C¹ 边界量　'+G.haptic.edge_c1.toFixed(4),
+  '壁厚余量　'+G.haptic.wall_margin.toFixed(4),
+  '共曲面残差　'+G.haptic.co_residual.toExponential(1),
+  '径向翻转　'+G.haptic.radial_flips+' ｜ 位移顶点 '+G.haptic.moved_vertices,
+  '体积差　'+G.adopted.volume_delta_pct.toFixed(4)+'%',
+  '裁决　'+G.adopted.verdict+' '+G.adopted.pass_n+'/'+G.adopted.check_n+'（8 候选采纳 1 否决 7）',
+ ];
+ ctx.fillStyle=INK2;ctx.font='13px "WenQuanYi Micro Hei",serif';
+ rows.forEach(function(t,i){ctx.fillText('· '+t,rx,ry+44+i*24);});
+}
 function drawRef(){
  if(!showRef)return;var im=(mode==='unfold'||mode==='wire')?IMGEL.line:IMGEL.photo;
  if(!im.complete||!im.naturalWidth)return;
@@ -191,16 +264,19 @@ function drawRef(){
 }
 function draw(){
  ctx.clearRect(0,0,W,H);drawRef();
- if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else drawUnfold();
+ if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else if(mode==='pair')drawPair();else drawUnfold();
  ctx.fillStyle=INK;ctx.font='17px "WenQuanYi Micro Hei",serif';ctx.textAlign='left';
  ctx.fillText('真言（咒）品茗杯 · 手持弧形手感磨砂',14,44);ctx.textAlign='left';
  var hud=document.getElementById('hud');
  hud.innerHTML='自检 '+G.meta.selfcheck.pass_n+'/'+G.meta.selfcheck.check_n+' ｜ '+G.meta.V+' v / '+G.meta.F+' f / '+G.meta.E+' e'
   +'<br>非镂空硬判据：边界边 '+G.meta.BND+' · χ '+G.meta.chi+' · 亏格 '+G.meta.genus+' · 共曲面残差 '+G.meta.rad_res.toExponential(1)
   +'<br>磨砂区 '+G.meta.matte_n+' 面片 ｜ 宽/杯宽 '+G.meta.measure.ellipse.frac_w.toFixed(4)
-  +' ｜ 高/杯高 '+G.meta.measure.ellipse.frac_h.toFixed(4)+' ｜ 接缝比 '+SR.ratio.toFixed(3);
- document.getElementById('foot').textContent='三档：展开／线稿／三维 ｜ 拖拽旋转 · 滚轮缩放 · P 衬底 · M 磨砂 · 1/2/3 切档'
-  +' ｜ C 切 L/R 杯 · 零外链 · 断网可开 · 铭文只叠加 · 读数来自 AI 生成图/线描稿，非实物取样';
+  +' ｜ 高/杯高 '+G.meta.measure.ellipse.frac_h.toFixed(4)+' ｜ 接缝比 '+SR.ratio.toFixed(3)
+  +'<br>手持弧：凹深 '+G.dish.toFixed(3)+' ｜ 接触弧长 '+G.haptic.contact_arc.toFixed(4)
+  +' ｜ 偏角 p95 '+G.adopted.normal_dev_p95.toFixed(2)+'° ｜ 裁决 '+G.adopted.verdict;
+ document.getElementById('hud').style.display=(mode==='pair')?'none':'block';
+ document.getElementById('foot').textContent='四档：展开／线稿／三维／双杯并置 ｜ 拖拽旋转 · 滚轮缩放 · P 衬底 · M 磨砂 · 1/2/3 切档'
+  +' ｜ 4 双杯并置 · C 切 L/R 杯 · 零外链 · 断网可开 · 铭文只叠加 · 读数来自 AI 生成图/线描稿，非实物取样';
 }
 /* ---- 交互 ---- */
 var drag=false,lx=0,ly=0;
@@ -214,7 +290,12 @@ document.getElementById('bRef').onclick=function(){showRef=!showRef;this.classLi
 document.getElementById('bM').onclick=function(){hiMatte=!hiMatte;this.classList.toggle('on',hiMatte);draw();};
 document.getElementById('bPanel').onclick=function(){showPanel=!showPanel;document.getElementById('panel').style.display=showPanel?'block':'none';};
 document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
- +'<tr><td>核心裁决</td><td>中间不是镂空，是手持弧形手感磨砂：同一回转曲面上的椭圆哑光触感面片分区</td></tr>'
+ +'<tr><td>核心裁决</td><td>「中间不是镂空，是一个手持弧型手感磨砂」：同一封闭曲面上的 C¹ 凹弧触感面 + 哑光面片标记</td></tr>'
+ +'<tr><td>手感几何</td><td>凹深 '+G.dish.toFixed(3)+'（I 级推定）｜接触弧长 '+G.haptic.contact_arc.toFixed(4)
+   +'｜偏角 p95 '+G.adopted.normal_dev_p95.toFixed(2)+'°｜C¹ '+G.haptic.edge_c1.toFixed(4)
+   +'｜壁厚余量 '+G.haptic.wall_margin.toFixed(4)+'｜共曲面残差 '+G.haptic.co_residual.toExponential(1)+'</td></tr>'
+ +'<tr><td>扰动裁决</td><td>8 候选采纳 1 否决 7；明暗等价偏角 '+G.adopted.lambert_deg+'°，几何项限 '+G.adopted.limit_deg+'°（哑光吸光占大头）</td></tr>'
+ +'<tr><td>双杯并置</td><td>左 L 光面（未变形顶点解析反推）/ 右 R 凹弧成品网格，共用同一剖面与拓扑</td></tr>'
  +'<tr><td>非镂空证据</td><td>边界边 '+G.meta.BND+' ｜ χ '+G.meta.chi+' ｜ 亏格 '+G.meta.genus+' ｜ 共曲面径向残差 '+G.meta.rad_res.toExponential(1)+'</td></tr>'
  +'<tr><td>成品图像素</td><td>磨砂区内色 ≠ 背景 '+G.meta.ev.dist_to_bg+'（未透出）；≠ 同杯釉面 '+G.meta.ev.dist_to_glaze+'（材质分面）；边界梯度 '+G.meta.ev.edge_gradient+'</td></tr>'
  +'<tr><td>实测</td><td>杯高 '+G.meta.measure.cup_h+' px · 宽高比 '+G.meta.measure.ratio+' · 逐行 50 点剖面只作线性插值</td></tr>'
@@ -222,7 +303,7 @@ document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
  +'<tr><td>铭文</td><td>只作叠加层，不进网格；「大明咒／無上咒」图28 未见，标 I 级存疑</td></tr>'
  +'<tr><td>边界</td><td>AI 生成图非实物取样，不宣称开模尺寸；被否稿（镂空假设）另库留痕</td></tr></table>';
 addEventListener('keydown',function(e){var k=e.key.toLowerCase();
- if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');
+ if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');else if(k==='4')setMode('pair');
  else if(k==='p')document.getElementById('bRef').click();else if(k==='m')document.getElementById('bM').click();
  else if(k==='?')document.getElementById('bPanel').click();else if(k==='c'){cup=cup==='R'?'L':'R';draw();}});
 function loop(){if(spin&&mode==='solid'){yaw+=.003;draw();}requestAnimationFrame(loop);}
@@ -231,4 +312,4 @@ draw();loop();
 html = (TPL.replace("__GEO__", json.dumps(D, ensure_ascii=False, separators=(",", ":")))
            .replace("__IMG__", json.dumps(IMG, ensure_ascii=False)))
 open(OUT, "w", encoding="utf-8").write(html)
-print("HTML", OUT, os.path.getsize(OUT), "bytes · 三档 · 零外链 · 磨砂面片", len(G["matte_faces"]))
+print("HTML", OUT, os.path.getsize(OUT), "bytes · 四档 · 零外链 · 磨砂面片", len(G["matte_faces"]))

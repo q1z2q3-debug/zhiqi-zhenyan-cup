@@ -1,0 +1,384 @@
+{
+ "project": "zhiqi-zhenyan-cup",
+ "version": "v1.1",
+ "protocol": "haptic-spec-v1",
+ "formula": "ρ²=(θ/θ_h)²+((t−y_c)/y_h)² · bump=(1−ρ²)² · r=r_out(t)−D·bump",
+ "grade": "D 属 I 级推定（AI 图明暗弱反推 + 预注册裁决），非实物取样",
+ "independence": "检验侧独立第二实现：只读 cup_measure.json，自行构造参考网格与面表，不与 build_cup.py 共享产物或代码 → 复现链无循环依赖、幂等",
+ "reverse_inference": {
+  "photo_delta": 41.22,
+  "lambert_equiv_deg": 35.81,
+  "geometric_limit_deg": 20.0,
+  "note": "哑光材质吸光占大头，几何偏角只取小头；不宣称像素反推精确凹深"
+ },
+ "candidates": [
+  0.0,
+  0.006,
+  0.012,
+  0.018,
+  0.024,
+  0.032,
+  0.04,
+  0.046
+ ],
+ "rows": [
+  {
+   "D": 0.0,
+   "wall_margin": 0.045,
+   "normal_dev_p95": 0.0,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": 0.1315,
+   "volume_before": 0.088567,
+   "volume_after": 0.088567,
+   "volume_delta_pct": 0.0,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": true,
+   "verdict": "通过但否决（非最大可采纳值）"
+  },
+  {
+   "D": 0.006,
+   "wall_margin": 0.039007,
+   "normal_dev_p95": 4.037,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -0.1037,
+   "volume_before": 0.088567,
+   "volume_after": 0.088391,
+   "volume_delta_pct": -0.1978,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": true,
+   "verdict": "通过但否决（非最大可采纳值）"
+  },
+  {
+   "D": 0.012,
+   "wall_margin": 0.033015,
+   "normal_dev_p95": 8.114,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -0.3389,
+   "volume_before": 0.088567,
+   "volume_after": 0.088218,
+   "volume_delta_pct": -0.3936,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": true,
+   "verdict": "通过但否决（非最大可采纳值）"
+  },
+  {
+   "D": 0.018,
+   "wall_margin": 0.027022,
+   "normal_dev_p95": 12.179,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -0.5741,
+   "volume_before": 0.088567,
+   "volume_after": 0.088046,
+   "volume_delta_pct": -0.5875,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": true,
+   "verdict": "通过但否决（非最大可采纳值）"
+  },
+  {
+   "D": 0.024,
+   "wall_margin": 0.021029,
+   "normal_dev_p95": 16.129,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -0.8093,
+   "volume_before": 0.088567,
+   "volume_after": 0.087876,
+   "volume_delta_pct": -0.7795,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": true,
+   "verdict": "采纳"
+  },
+  {
+   "D": 0.032,
+   "wall_margin": 0.013039,
+   "normal_dev_p95": 21.263,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -1.1229,
+   "volume_before": 0.088567,
+   "volume_after": 0.087652,
+   "volume_delta_pct": -1.0325,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": true,
+   "within_reverse_limit": false,
+   "verdict": "通过但否决（法向偏角超明暗反推上限 20°）"
+  },
+  {
+   "D": 0.04,
+   "wall_margin": 0.005049,
+   "normal_dev_p95": 26.216,
+   "radial_flips": 0,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -1.4365,
+   "volume_before": 0.088567,
+   "volume_after": 0.087431,
+   "volume_delta_pct": -1.2821,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": false,
+    "H2": false,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": false,
+   "within_reverse_limit": false,
+   "verdict": "否决（H 未全过：H1,H2）"
+  },
+  {
+   "D": 0.046,
+   "wall_margin": -0.000944,
+   "normal_dev_p95": 29.748,
+   "radial_flips": 3,
+   "edge_c1": 0.003996,
+   "co_residual": 5.55e-17,
+   "contact_arc": 0.253091,
+   "contact_span_y": 0.45175,
+   "curvature_proxy": -1.6717,
+   "volume_before": 0.088567,
+   "volume_after": 0.087267,
+   "volume_delta_pct": -1.467,
+   "matte_faces": 240,
+   "topology": {
+    "boundary": 0,
+    "chi": 2,
+    "genus": 0.0
+   },
+   "gates": {
+    "H1": false,
+    "H2": false,
+    "H3": false,
+    "H4": true,
+    "H5": true,
+    "H6": true
+   },
+   "all_pass": false,
+   "within_reverse_limit": false,
+   "verdict": "否决（H 未全过：H1,H2,H3）"
+  }
+ ],
+ "adopted": 0.024,
+ "adopted_row": {
+  "D": 0.024,
+  "wall_margin": 0.021029,
+  "normal_dev_p95": 16.129,
+  "radial_flips": 0,
+  "edge_c1": 0.003996,
+  "co_residual": 5.55e-17,
+  "contact_arc": 0.253091,
+  "contact_span_y": 0.45175,
+  "curvature_proxy": -0.8093,
+  "volume_before": 0.088567,
+  "volume_after": 0.087876,
+  "volume_delta_pct": -0.7795,
+  "matte_faces": 240,
+  "topology": {
+   "boundary": 0,
+   "chi": 2,
+   "genus": 0.0
+  },
+  "gates": {
+   "H1": true,
+   "H2": true,
+   "H3": true,
+   "H4": true,
+   "H5": true,
+   "H6": true
+  },
+  "all_pass": true,
+  "within_reverse_limit": true,
+  "verdict": "采纳"
+ },
+ "haptic_spec": {
+  "dish_depth": 0.024,
+  "theta_h": 0.355106,
+  "y_h": 0.225875,
+  "y_c": 0.50558,
+  "contact_arc": 0.253091,
+  "contact_span_y": 0.45175,
+  "normal_dev_p95": 16.129,
+  "edge_c1": 0.003996,
+  "wall_margin": 0.021029,
+  "curvature_proxy": -0.8093,
+  "volume_delta_pct": -0.7795,
+  "co_residual": 5.55e-17,
+  "grade": "I（推定）+ R2（椭圆域读数）+ A（环向等分）"
+ },
+ "honest": {
+  "label": "不得标复刻完成",
+  "note": "裁决只证位移场在预注册判据下自洽且与图像证据不冲突；凹深非实测；拓扑仍封闭无孔（「非镂空」的几何强化），三档/接缝/铭文口径不改"
+ },
+ "checks": [
+  {
+   "name": "候选数",
+   "gate": "8",
+   "measured": "8",
+   "verdict": "PASS"
+  },
+  {
+   "name": "采纳值全 H1–H6 PASS",
+   "gate": "全 PASS",
+   "measured": "True",
+   "verdict": "PASS"
+  },
+  {
+   "name": "采纳值在明暗反推上限内",
+   "gate": "≤20.0°",
+   "measured": "16.129",
+   "verdict": "PASS"
+  },
+  {
+   "name": "否决留痕完整",
+   "gate": "7 条",
+   "measured": "7",
+   "verdict": "PASS"
+  },
+  {
+   "name": "独立参考网格拓扑（边界 0 / χ 2 / g 0）",
+   "gate": "0/2/0",
+   "measured": "{'boundary': 0, 'chi': 2, 'genus': 0.0}",
+   "verdict": "PASS"
+  },
+  {
+   "name": "共曲面径向残差",
+   "gate": "≤1e-9",
+   "measured": "5.55e-17",
+   "verdict": "PASS"
+  },
+  {
+   "name": "壁厚余量",
+   "gate": "≥0.010",
+   "measured": "0.021029",
+   "verdict": "PASS"
+  },
+  {
+   "name": "C¹ 边界",
+   "gate": "≤0.005",
+   "measured": "0.003996",
+   "verdict": "PASS"
+  },
+  {
+   "name": "径向翻转",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS"
+  }
+ ],
+ "pass_n": 9,
+ "check_n": 9,
+ "verdict": "PASS"
+}

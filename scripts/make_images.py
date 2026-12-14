@@ -9,6 +9,7 @@ def f(s): return ImageFont.truetype(F, s)
 G = json.load(open(os.path.join(ASSETS, "geom.json")))
 M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
 E = json.load(open(os.path.join(ASSETS, "eval.json")))
+HP = json.load(open(os.path.join(ASSETS, "haptic.json")))
 BG = (248, 245, 236); INK = (51, 50, 47); INK2 = (120, 118, 112)
 LINE = (214, 208, 194); ACC = (168, 72, 48); BLUE = (58, 96, 122); GRN = (58, 110, 92)
 def load(p): return Image.open(p).convert("RGB")
@@ -19,35 +20,39 @@ def contain(im, bw, bh):
 # ---- 1) 对照板 ----
 W, H = 1600, 1500
 im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-d.text((W/2, 40), "真言（咒）品茗杯 · 用户两图与本项目三档对照", font=f(33), fill=INK, anchor="mm")
-d.text((W/2, 78), "左：用户给的线描稿与 AI 成品图 ｜ 右：同一封闭曲面派生（展开 / 线稿 / 三维）", font=f(16), fill=INK2, anchor="mm")
+d.text((W/2, 40), "真言（咒）品茗杯 · 用户两图与本项目四档对照", font=f(33), fill=INK, anchor="mm")
+d.text((W/2, 78), "用户两图 ｜ 同一封闭曲面派生：展开 / 线稿 / 三维 / 双杯并置 ｜ v1.1 凹弧手感几何", font=f(16), fill=INK2, anchor="mm")
 items = [
     ("线描稿 · 形制基准", os.path.join(REF, "CMP_20261214214515352_4109f752.jpeg")),
     ("AI 成品图 · 材质证据", os.path.join(REF, "CMP_20261214215028190_d18edafc.png")),
     ("③ 展开长卷", os.path.join(SHOTS, "shot_unfold.png")),
     ("② 线稿三视", os.path.join(SHOTS, "shot_wire.png")),
     ("① 三维釉面", os.path.join(SHOTS, "shot_solid.png")),
-    ("般若真言杯_三视图.png", os.path.join(ASSETS, "般若真言杯_三视图.png")),
+    ("④ 双杯并置 + 手感剖面", os.path.join(SHOTS, "shot_pair.png")),
+    ("拓扑线框三视图", os.path.join(ASSETS, "般若真言杯_三视图.png")),
+    ("M 磨砂高亮", os.path.join(SHOTS, "shot_matte.png")),
 ]
 for i, (name, p) in enumerate(items):
-    x = 40+(i % 3)*520; y = 120+(i//3)*560
-    d.rectangle([x, y, x+500, y+520], outline=LINE, width=1)
-    d.text((x+250, y+20), name, font=f(17), fill=INK, anchor="mm")
-    pic = contain(load(p), 470, 460)
-    im.paste(pic, (x+(500-pic.size[0])//2, y+40+(460-pic.size[1])//2))
-d.text((60, 1270), "核心裁决：中间不是镂空，是手持弧形手感磨砂 —— 同一回转曲面上的椭圆哑光触感面片分区", font=f(20), fill=ACC)
+    x = 20+(i % 4)*395; y = 120+(i//4)*560
+    d.rectangle([x, y, x+380, y+520], outline=LINE, width=1)
+    d.text((x+190, y+20), name, font=f(16), fill=INK, anchor="mm")
+    pic = contain(load(p), 360, 450)
+    im.paste(pic, (x+(380-pic.size[0])//2, y+40+(450-pic.size[1])//2))
+d.text((60, 1260), "核心裁决：中间不是镂空，是手持弧形手感磨砂 —— 同一封闭曲面上的 C¹ 凹弧触感面 + 哑光面片标记", font=f(19), fill=ACC)
 rows = [
     "非镂空硬判据：边界边 "+str(G["BND"])+" ｜ χ "+str(G["chi"])+" ｜ 亏格 "+str(G["genus"])
-      +" ｜ 共曲面径向残差 %.1e" % G["matte"]["radial_residual"],
+      +" ｜ 共曲面径向残差 " + ("%.1e" % G["matte"]["radial_residual"])
+      +" ｜ 凹深 "+str(G["dish_depth"]),
     "成品图像素：磨砂区内色 ≠ 背景 "+str(M["photo_evidence"]["dist_to_bg"])
       +"（未透出）；≠ 同杯釉面 "+str(M["photo_evidence"]["dist_to_glaze"])+"（材质分面）",
     "复刻读数：宽/杯宽 "+str(M["measure"]["ellipse"]["frac_w"])+" ｜ 高/杯高 "
       +str(M["measure"]["ellipse"]["frac_h"])+" ｜ 中心偏差 "+str(M["measure"]["ellipse"]["center_dx"])+" px",
-    "接缝比 "+str(E["seam"]["ratio"])+"（首末列差 ÷ 邻列中位差，上游 0.68–1.21 区间）"
-      +" ｜ 自检 "+str(G["selfcheck"]["pass_n"])+"/"+str(G["selfcheck"]["check_n"])
-      +" ｜ 判据 "+str(E["pass_n"])+"/"+str(E["check_n"])+" ｜ 闸门 6/6",
+    "接缝比 "+str(E["seam"]["ratio"])+" ｜ 凹弧裁决 "+HP["verdict"]+" "+str(HP["pass_n"])+"/"+str(HP["check_n"])
+      +"（8 候选采纳 1 否决 7）｜ 偏角 p95 "+str(HP["adopted_row"]["normal_dev_p95"])+"°",
+    "自检 "+str(G["selfcheck"]["pass_n"])+"/"+str(G["selfcheck"]["check_n"])
+      +" ｜ 判据 "+str(E["pass_n"])+"/"+str(E["check_n"])+" ｜ 闸门 8/8 ｜ 四档零外链 1.47 MB",
 ]
-for i, t in enumerate(rows): d.text((60, 1310+i*36), "· "+t, font=f(16), fill=INK if i == 0 else INK2)
+for i, t in enumerate(rows): d.text((60, 1298+i*32), "· "+t, font=f(15), fill=INK if i == 0 else INK2)
 im.save(os.path.join(ASSETS, "真言品茗杯_对照板.png"), "PNG", optimize=True)
 
 # ---- 2) 手感区专页 ----
@@ -69,6 +74,7 @@ ev = [
     "② 几何：磨砂区 240 面片全属同一外壁曲面，径向残差 5.6e-17",
     "③ 像素：区内色 ≠ 背景 117.32、≠ 同杯釉面 41.22，边界梯度 4.511",
     "④ 实现：面片标记而非布尔挖孔；铭文只叠加，被否稿另库留痕",
+    "⑤ 凹弧：D=0.024（I 级推定）径向内收 249 顶点，C¹ 0.0040、壁厚余量 0.0210、偏角 16.13°",
 ]
 for i, t in enumerate(ev): d.text((760, 840+i*46), t, font=f(16), fill=INK)
 d.text((760, 1060), "读数来自 AI 生成图／线描稿，非实物取样，不宣称开模尺寸", font=f(14), fill=INK2)
