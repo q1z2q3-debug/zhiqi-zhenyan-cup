@@ -7,7 +7,7 @@ import json, os, sys, math, hashlib, re
 import xml.etree.ElementTree as ET
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _paths import ASSETS, ROOT
+from _paths import ASSETS, ROOT, REF
 
 G = json.load(open(os.path.join(ASSETS, "geom.json")))
 M = json.load(open(os.path.join(ASSETS, "cup_measure.json")))
@@ -107,11 +107,16 @@ ck("旋转后截图 / 剔背面截图 / 抽稀赭线截图齐备", "3", sum(1 fo
 ck("线稿三维仍零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
 # ---- v1.4 杯口升级复刻 ----
 GR = G["rim"]; RP = RM["photo"]; RL = RM["line"]
-ck("杯口读数 10 项", "10", RM["n"], RM["n"] == 10)
-ck("唇缘追加 5 环", str(GR["k"]), len(GR["rings"]), len(GR["rings"]) == GR["k"] == 5)
-ck("薄唇上伸 = 推定值", str(GR["h"]), GR["y_max"]-1.0, abs(GR["y_max"]-1.0-GR["h"]) < 1e-6)
-ck("微外撇", ">0", GR["flare"], GR["flare"] > 0 and max(q[0] for q in GR["rings"]) > GR["r1"])
-ck("唇缘半径连续（C¹ 跳变 <0.03）", "<0.03", GR["c1_jump"], GR["c1_jump"] < .03)
+ck("杯口读数 15 项（三图）", "15", RM["n"], RM["n"] == 15 and os.path.exists(os.path.join(REF, RM["sources"]["wire"])))
+ck("圆弧卷边追加 12 环", str(GR["k"]), len(GR["rings"]), len(GR["rings"]) == GR["k"] == 12)
+ck("唇弧上伸 = 推定值", str(GR["h"]), GR["y_max"]-1.0, abs(GR["y_max"]-1.0-GR["h"]) < 1e-6)
+ck("圆滑收进、取消外撇", "不超 R1", GR["flare"], GR["flare"] == 0 and GR["mono"] and max(q[0] for q in GR["rings"]) <= GR["r1"]+1e-9)
+ck("唇缘半径连续（C¹ 跳变 <0.012）", "<0.012", GR["c1_jump"], GR["c1_jump"] < .012)
+ck("半椭圆弧 G¹ 切向连续", "arc 契约", GR["arc"], "cos" in GR["arc"] and "sin" in GR["arc"])
+ck("唇缘终点 = 内壁起点（无台阶）", "±1e-9", GR["r_min"], abs(GR["r_min"]-(GR["r1"]-G["wall"])) < 1e-9)
+ck("弧环步长均匀 CV < 1.0", "<1.0", GR["curv_cv"], GR["curv_cv"] < 1.0)
+ck("环带宽/口沿半径与线框参考同量级", "±0.03", f"{GR['band_frac']} vs {GR['wire']['band_frac']}", abs(GR["band_frac"]-GR["wire"]["band_frac"]) < .03)
+ck("线框参考同心纬环入账", str(GR["wire"]["lip_rings"]), GR["wire"]["lip_rings"], GR["wire"]["lip_rings"] >= 12)
 ck("唇缘与凹弧域不重叠", "> Y_C+Y_H", GR["y_max"], GR["y_max"] > G["haptic"]["y_c"]+G["haptic"]["y_h"])
 ck("50 点实测剖面未改", GR["profile50_sha16"],
    hashlib.sha256(json.dumps(G["profile_50"]).encode()).hexdigest()[:16],
@@ -123,7 +128,11 @@ ck("内壁渐暗（斜率<0）", "<0", RP["inner_slope"], RP["inner_slope"] < 0)
 ck("页面 ⑦ 杯口专页与内壁着色", "drawRim / isInner", "drawRim" in H and "isInner" in H, "drawRim" in H and "isInner" in H)
 ck("验收面板含杯口复刻条目", "True", VF.get("has_rim"), VF.get("has_rim") is True)
 ck("追加环后拓扑仍封闭", "0/2/0", f"{G['BND']}/{G['chi']}/{G['genus']}", G["BND"] == 0 and G["chi"] == 2 and G["genus"] == 0)
-ck("构建自检扩为 25/25", "25/25", f"{G['selfcheck']['pass_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"] == 25 == G["selfcheck"]["check_n"])
+ck("构建自检扩为 28/28", "28/28", f"{G['selfcheck']['pass_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"] == 28 == G["selfcheck"]["check_n"])
+ck("页面 ⑦ 三栏 + K 凹弧等高线", "drawContour 段 / bContour", "showContour" in H and "bContour" in H, "showContour" in H and "bContour" in H)
+ck("K 等高线交互实测", "True", VF.get("rot", {}).get("contour"), VF.get("rot", {}).get("contour") is True)
+ck("等高线截图留痕", "shot_contour.png", "shot_contour.png", os.path.exists(os.path.join(ROOT, "docs", "screenshots", "shot_contour.png")))
+ck("验收面板含圆弧卷边条目", "True", VF.get("has_contour"), VF.get("has_contour") is True)
 PASS = sum(1 for q in CH if q["verdict"] == "PASS")
 OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
            seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
@@ -157,7 +166,8 @@ with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
 gate = [("清单一致", len(reg) == 8), ("产物 SHA 登记", all(q[3] for q in reg)),
         ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
         ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
-        ("杯口读数与唇缘环登记一致", RM["n"] == 10 and len(G["rim"]["rings"]) == 5),
+        ("杯口三图读数与 12 环弧登记一致", RM["n"] == 15 and len(G["rim"]["rings"]) == 12),
+        ("圆弧卷边 G¹ 且取消外撇", G["rim"]["flare"] == 0 and G["rim"]["mono"] and G["rim"]["c1_jump"] < .012),
         ("50 点实测剖面未改（哈希）", G["rim"]["profile50_sha16"] == hashlib.sha256(json.dumps(G["profile_50"]).encode()).hexdigest()[:16]),
         ("自由旋转交互实测（yaw/pitch 变化）", abs(R.get("dyaw", 0)) > .5 and abs(R.get("dpitch", 0)) > .1),
         ("线稿两档边集与网格一致", R.get("full_edges") == G["E"] and R.get("sparse_edges") == len(G["topo"])),

@@ -22,7 +22,7 @@ RIM = json.load(open(os.path.join(ASSETS, "rim_measure.json")))
 E = M["measure"]["ellipse"]
 P50 = M["profile_50"]
 SEG, N, WALL = 96, 64, 0.045                 # 与施工侧同构的离散参数
-RIM_K, RIM_H, RIM_FLARE = 5, 0.018, 0.006    # 与施工侧同构的杯口追加环（v1.4）
+RIM_K, RIM_H = 12, 0.024                     # 与施工侧同构的圆弧卷边（v1.5）
 TH_H = math.asin(min(0.99, E["frac_w"]))     # (EW/2)/R_BELLY = frac_w
 Y_H, Y_C = E["frac_h"]/2, E["center_h"]
 CANDIDATES = [0.0, .006, .012, .018, .024, .032, .040, .046]
@@ -45,8 +45,8 @@ def outer_index(j, k): return 1+(j-1)*SEG+k
 
 
 def inner_index(j, k):
-    # 唇缘追加 RIM_K 环后，折返环由 65 移到 65+RIM_K
-    jj = 65+RIM_K+(N-j)
+    # v1.5：追加 RIM_K 环（含折返终点）后，折返环索引 = N+RIM_K
+    jj = N+RIM_K+(N-j)
     return 1+(jj-1)*SEG+k
 
 
@@ -56,10 +56,10 @@ def reference_mesh():
     for i in range(1, N+1):
         t = i/N; prof.append((r_out(t), t))
     R1 = r_out(1.0)
-    prof.extend([
-        (R1+0.30*RIM_FLARE, 1.0+0.35*RIM_H), (R1+RIM_FLARE, 1.0+0.80*RIM_H),
-        (R1+0.75*RIM_FLARE, 1.0+RIM_H), (R1-0.45*WALL, 1.0+0.85*RIM_H),
-        (R1-WALL+0.15*WALL, 1.0+0.10*RIM_H), (R1-WALL, 1.0)])
+    for i in range(1, RIM_K):
+        phi = math.pi*i/RIM_K
+        prof.append((R1-(WALL/2)*(1-math.cos(phi)), 1.0+RIM_H*math.sin(phi)))
+    prof.append((R1-WALL, 1.0))
     for i in range(N-1, 0, -1):
         t = i/N; prof.append((max(r_out(t)-WALL, 0.004), t))
     prof.append((0.0, 0.030))
@@ -227,7 +227,7 @@ ck("采纳值在明暗反推上限内", f"≤{NORMAL_LIMIT_DEG}°", ADOPT["norma
 ck("否决留痕完整", "7 条", sum(1 for r in rows if r["verdict"] != "采纳"), sum(1 for r in rows if r["verdict"] != "采纳") == 7)
 ck("独立参考网格拓扑（边界 0 / χ 2 / g 0）", "0/2/0", ADOPT["topology"], ADOPT["topology"]["boundary"] == 0 and ADOPT["topology"]["chi"] == 2)
 ck("裁决侧与施工侧同构（含唇缘环）", "V/F/E 一致", f"{len(V)}/{len(FACES)}",
-   len(V) == 12770 and len(FACES) == 12864)
+   len(V) == 13346 and len(FACES) == 13440)
 ck("共曲面径向残差", "≤1e-9", ADOPT["co_residual"], ADOPT["co_residual"] <= 1e-9)
 ck("壁厚余量", "≥0.010", ADOPT["wall_margin"], ADOPT["wall_margin"] >= .010)
 ck("C¹ 边界", "≤0.005", ADOPT["edge_c1"], ADOPT["edge_c1"] <= .005)

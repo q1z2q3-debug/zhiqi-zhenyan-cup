@@ -1,8 +1,8 @@
 {
  "svg": "真言品茗杯_完整拓扑线框四视图.svg",
  "png": "真言品茗杯_完整拓扑线框四视图.png",
- "svg_bytes": 2596939,
- "png_bytes": 137375,
+ "svg_bytes": 2708787,
+ "png_bytes": 136467,
  "W": 1600,
  "H": 1646,
  "scale": 250.0,
@@ -12,8 +12,8 @@
   "③ 俯视 TOP",
   "④ 轴测立体 ISO"
  ],
- "n_edges": 25632,
- "n_segments": 102528,
+ "n_edges": 26784,
+ "n_segments": 107136,
  "n_levels": 5,
  "n_mbound": 78,
  "n_mbound_segments": 312,

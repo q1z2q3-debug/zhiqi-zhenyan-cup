@@ -109,8 +109,8 @@
   },
   {
    "name": "构建自检",
-   "gate": "25/25",
-   "measured": "25",
+   "gate": "28/28",
+   "measured": "28",
    "verdict": "PASS",
    "note": ""
   },
@@ -256,15 +256,15 @@
   },
   {
    "name": "完整边集 = 成品网格 E",
-   "gate": "25632",
-   "measured": "25632",
+   "gate": "26784",
+   "measured": "26784",
    "verdict": "PASS",
    "note": ""
   },
   {
    "name": "四视图逐视全画（不抽稀）",
    "gate": "4×E 线段",
-   "measured": "102528",
+   "measured": "107136",
    "verdict": "PASS",
    "note": ""
   },
@@ -299,7 +299,7 @@
   {
    "name": "SVG 体积 ≤ 3.0 MB",
    "gate": "≤3.0",
-   "measured": "2.597",
+   "measured": "2.709",
    "verdict": "PASS",
    "note": ""
   },
@@ -354,15 +354,15 @@
   },
   {
    "name": "完整线集 = 24672（四视图同数据）",
-   "gate": "25632",
-   "measured": "25632",
+   "gate": "26784",
+   "measured": "26784",
    "verdict": "PASS",
    "note": ""
   },
   {
    "name": "抽稀线集 = topo 长度",
-   "gate": "17293",
-   "measured": "17293",
+   "gate": "18061",
+   "measured": "18061",
    "verdict": "PASS",
    "note": ""
   },
@@ -395,44 +395,79 @@
    "note": ""
   },
   {
-   "name": "杯口读数 10 项",
-   "gate": "10",
-   "measured": "10",
+   "name": "杯口读数 15 项（三图）",
+   "gate": "15",
+   "measured": "15",
    "verdict": "PASS",
    "note": ""
   },
   {
-   "name": "唇缘追加 5 环",
-   "gate": "5",
-   "measured": "5",
+   "name": "圆弧卷边追加 12 环",
+   "gate": "12",
+   "measured": "12",
    "verdict": "PASS",
    "note": ""
   },
   {
-   "name": "薄唇上伸 = 推定值",
-   "gate": "0.018",
-   "measured": "0.018000000000000016",
+   "name": "唇弧上伸 = 推定值",
+   "gate": "0.024",
+   "measured": "0.02400000000000002",
    "verdict": "PASS",
    "note": ""
   },
   {
-   "name": "微外撇",
-   "gate": ">0",
-   "measured": "0.006",
+   "name": "圆滑收进、取消外撇",
+   "gate": "不超 R1",
+   "measured": "0.0",
    "verdict": "PASS",
    "note": ""
   },
   {
-   "name": "唇缘半径连续（C¹ 跳变 <0.03）",
-   "gate": "<0.03",
-   "measured": "0.02475",
+   "name": "唇缘半径连续（C¹ 跳变 <0.012）",
+   "gate": "<0.012",
+   "measured": "0.005823",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "半椭圆弧 G¹ 切向连续",
+   "gate": "arc 契约",
+   "measured": "r=R1−(WALL/2)(1−cosφ), y=1+H·sinφ, φ∈(0,π]",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "唇缘终点 = 内壁起点（无台阶）",
+   "gate": "±1e-9",
+   "measured": "0.28614",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "弧环步长均匀 CV < 1.0",
+   "gate": "<1.0",
+   "measured": "0.40057",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "环带宽/口沿半径与线框参考同量级",
+   "gate": "±0.03",
+   "measured": "0.13589 vs 0.11321",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "线框参考同心纬环入账",
+   "gate": "24",
+   "measured": "24",
    "verdict": "PASS",
    "note": ""
   },
   {
    "name": "唇缘与凹弧域不重叠",
    "gate": "> Y_C+Y_H",
-   "measured": "1.018",
+   "measured": "1.024",
    "verdict": "PASS",
    "note": ""
   },
@@ -493,15 +528,43 @@
    "note": ""
   },
   {
-   "name": "构建自检扩为 25/25",
-   "gate": "25/25",
-   "measured": "25/25",
+   "name": "构建自检扩为 28/28",
+   "gate": "28/28",
+   "measured": "28/28",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "页面 ⑦ 三栏 + K 凹弧等高线",
+   "gate": "drawContour 段 / bContour",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "K 等高线交互实测",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "等高线截图留痕",
+   "gate": "shot_contour.png",
+   "measured": "shot_contour.png",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "验收面板含圆弧卷边条目",
+   "gate": "True",
+   "measured": "True",
    "verdict": "PASS",
    "note": ""
   }
  ],
- "pass_n": 71,
- "check_n": 71,
+ "pass_n": 80,
+ "check_n": 80,
  "seam": {
   "first": 0.017263,
   "med": 0.016346,

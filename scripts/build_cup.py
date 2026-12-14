@@ -19,10 +19,12 @@ PARAM_PATH = os.path.join(ASSETS, "cup_params.json")
 PARAM = json.load(open(PARAM_PATH)) if os.path.exists(PARAM_PATH) else {"dish_depth": 0.0}
 DISH = float(PARAM.get("dish_depth", 0.0))
 RIM = json.load(open(os.path.join(ASSETS, "rim_measure.json")))
-# 唇缘参数：由成品图「双亮峰 + 薄亮边 + 渐暗内壁」弱反推（I 级推定）
-RIM_H = 0.018          # 唇上伸（≈ 8.2 px，亮边 9 px 同量级）
-RIM_FLARE = 0.006      # 微外撇（≈ 2.7 px）
-RIM_K = 5              # 追加环数（外撇起 / 外缘 / 唇顶 / 内缘 / 接折返）
+# v1.5 圆弧卷边：由线框参考「等间距同心纬环 + 经线连续跨唇缘」反推
+# 半椭圆弧 r(φ)=R1−(WALL/2)(1−cosφ), y(φ)=1+H·sinφ, φ∈(0,π]
+# 两端切向均竖直 → 与外壁末端、内壁起点 G¹ 连续；环带宽取 WALL，无台阶
+RIM_H = 0.024          # 唇弧上伸（I 级推定，参考图弧高更饱满）
+RIM_FLARE = 0.0        # 取消外撇：参考口沿是圆滑收进，外缘即最大半径
+RIM_K = 12             # 追加环数（11 弧环 + 1 折返终点）
 P50 = M["profile_50"]                 # 逐行 50 点实测 (t=y/H, r/H)，只作线性插值
 E = M["measure"]["ellipse"]
 OUT = os.path.join(ASSETS, "geom.json")
@@ -43,17 +45,14 @@ prof = [(0.0, 0.0)]
 for i in range(1, N+1):
     t = i/N
     prof.append((r_out(t), t))
-# v1.4 杯口升级：在外壁末端与原平口折返之间追加薄圆唇环（不改 50 点实测剖面）
+# v1.5 杯口圆滑卷边：半椭圆弧等参数采样，经线连续跨唇缘到内壁
 R1 = r_out(1.0)
-RIM_RINGS = [
-    (R1+0.30*RIM_FLARE, 1.0+0.35*RIM_H),   # 外撇起
-    (R1+RIM_FLARE,      1.0+0.80*RIM_H),   # 唇外缘
-    (R1+0.75*RIM_FLARE, 1.0+RIM_H),        # 唇顶（圆角最高点）
-    (R1-0.45*WALL,      1.0+0.85*RIM_H),   # 唇内缘（圆角）
-    (R1-WALL+0.15*WALL, 1.0+0.10*RIM_H),   # 接原折返点
-]
+RIM_RINGS = []
+for i in range(1, RIM_K):
+    phi = math.pi*i/RIM_K
+    RIM_RINGS.append((R1-(WALL/2)*(1-math.cos(phi)), 1.0+RIM_H*math.sin(phi)))
+RIM_RINGS.append((R1-WALL, 1.0))            # φ=π 终点＝内壁起点，无台阶
 prof.extend(RIM_RINGS)
-prof.append((R1-WALL, 1.0))                 # 唇内折返（原平口位置，现为唇下内壁起点）
 for i in range(N-1, 0, -1):
     t = i/N
     prof.append((max(r_out(t)-WALL, 0.004), t))
@@ -84,6 +83,13 @@ for j in range(len(prof)-1):
 
 # 被否稿不销毁：v1.3 平口（无唇缘环）参数另库留痕（一次性）
 _ARCH2 = os.path.join(os.path.dirname(OUT), "..", "archive", "v1.3_平口_geom.json")
+_ARCH3 = os.path.join(os.path.dirname(OUT), "..", "archive", "v1.4_薄圆唇5环_geom.json")
+if not os.path.exists(_ARCH3):
+    json.dump(dict(note="v1.4 被否稿：5 环手摆折线 + 微外撇 0.006，C¹ 跳变 0.02475，"
+                        "本质是平口加小凸边；v1.5 改 12 环半椭圆圆弧卷边、取消外撇。完整网格见分支历史。",
+                   rim_k=5, rim_h=0.018, rim_flare=0.006, c1_jump=0.02475,
+                   profile_50=P50, seg=SEG, N=N, wall=WALL, mouth_r=round(R1, 6)),
+              open(_ARCH3, "w"), ensure_ascii=False, indent=1)
 if not os.path.exists(_ARCH2):
     json.dump(dict(note="v1.3 被否稿：口沿为 (r_out(1),1) → (r_out(1)-WALL,1) 直角折返的平口，"
                         "无薄圆唇、内壁不可见；v1.4 追加 5 环唇缘。完整网格见分支历史。",
@@ -228,13 +234,22 @@ RIM_YMAX = max(y for _, y in RIM_RINGS)
 RIM_R_MIN = min(r for r, _ in RIM_RINGS)
 RIM_PROF50_HASH = hashlib.sha256(json.dumps(P50).encode()).hexdigest()[:16]
 RIM_C1 = max(abs(RIM_RINGS[i+1][0]-RIM_RINGS[i][0]) for i in range(len(RIM_RINGS)-1))
+RIM_DR = np.diff([q[0] for q in RIM_RINGS]); RIM_DY = np.diff([q[1] for q in RIM_RINGS])
+RIM_CURV_CV = float(np.std(RIM_DR)/abs(np.mean(RIM_DR))) if abs(np.mean(RIM_DR))>1e-9 else 0
+RIM_TANGENT = abs((RIM_RINGS[0][1]-1.0)/(RIM_RINGS[0][0]-R1+1e-12))
+RIM_MONO = all(RIM_RINGS[i+1][0] <= RIM_RINGS[i][0]+1e-9 for i in range(len(RIM_RINGS)-1))
 CHECKS += [
-    ("唇缘段 5 环、不改 50 点实测剖面", len(RIM_RINGS) == RIM_K and len(P50) == 50, len(RIM_RINGS)),
-    ("唇顶高于主体、微外撇", RIM_YMAX > 1.0 and max(r for r,_ in RIM_RINGS) > R1,
-     round(RIM_YMAX, 6)),
-    ("唇缘半径连续（圆角无跳变）", RIM_C1 < 0.03, round(RIM_C1, 6)),
+    ("唇缘段 12 环、不改 50 点实测剖面", len(RIM_RINGS) == RIM_K == 12 and len(P50) == 50, len(RIM_RINGS)),
+    ("圆弧卷边收进（r 单调、不超 R1）", RIM_MONO and max(r for r,_ in RIM_RINGS) <= R1+1e-9,
+     round(max(r for r,_ in RIM_RINGS), 6)),
+    ("唇顶高于主体", RIM_YMAX > 1.0, round(RIM_YMAX, 6)),
+    ("唇缘半径连续（圆角无跳变）", RIM_C1 < 0.012, round(RIM_C1, 6)),
+    ("弧环半径步长均匀（CV < 1.0）", RIM_CURV_CV < 1.0, round(RIM_CURV_CV, 4)),
+    ("唇缘终点 = 内壁起点（无台阶）", abs(RIM_RINGS[-1][0]-(R1-WALL)) < 1e-9,
+     round(RIM_RINGS[-1][0], 6)),
     ("唇缘与凹弧域不重叠", RIM_YMAX > Y_C+Y_H, f"{RIM_YMAX:.4f} > {Y_C+Y_H:.4f}"),
-    ("唇缘最内半径 > 内壁半径", RIM_R_MIN > R1-WALL, round(RIM_R_MIN, 6)),
+    ("唇缘最内半径 ≥ 内壁半径（终点即内壁起点）", RIM_R_MIN >= R1-WALL-1e-9,
+     round(RIM_R_MIN, 6)),
     ("追加环后仍封闭（边界 0 / χ 2 / g 0）", BND == 0 and CHI == 2 and GENUS == 0,
      f"{BND}/{CHI}/{GENUS}"),
 ]
@@ -255,7 +270,7 @@ INS = [
 ]
 
 GEO = dict(
-    project="zhiqi-zhenyan-cup", version="v1.4", title="真言（咒）品茗杯",
+    project="zhiqi-zhenyan-cup", version="v1.5", title="真言（咒）品茗杯",
     V=V_N, F=F_N, E=E_N, BND=BND, NONMAN=NON, ZERO=ZERO, QUAD=QUAD,
     chi=CHI, genus=GENUS, components=comps, seg=SEG, N=N,
     verts=V, faces=F, topo=topo, profile=prof, profile_50=P50,
@@ -270,8 +285,13 @@ GEO = dict(
     rim=dict(grade="I（唇缘推定）+ R（双亮峰/亮边/内壁深度实测）",
              rings=RIM_RINGS, k=RIM_K, h=RIM_H, flare=RIM_FLARE,
              y_max=round(RIM_YMAX, 6), r_min=round(RIM_R_MIN, 6),
-             c1_jump=round(RIM_C1, 6), r1=round(R1, 6),
+             c1_jump=round(RIM_C1, 6), curv_cv=round(RIM_CURV_CV, 5),
+             tangent=round(RIM_TANGENT, 5), mono=bool(RIM_MONO), r1=round(R1, 6),
+             band_frac=round(WALL/R1, 5), arc="r=R1−(WALL/2)(1−cosφ), y=1+H·sinφ, φ∈(0,π]",
              face_start=RIM_FACE_START, inner_face_start=INNER_FACE_START,
+             wire=dict(outer_w=RIM["wire"]["outer_w"], lip_rings=RIM["wire"]["lip_rings"],
+                       band_frac=RIM["wire"]["band_frac"], inner_lines=RIM["wire"]["inner_lines"],
+                       dy_cv=RIM["wire"]["lip_dy_cv"]),
              photo=dict(back_lip_y=RIM["photo"]["back_lip_y"],
                         front_lip_y=RIM["photo"]["front_lip_y"],
                         ellipse_arc_unit=RIM["photo"]["ellipse_arc_unit"],
@@ -282,7 +302,7 @@ GEO = dict(
                        ellipse_h=RIM["line"]["ellipse_h"],
                        ratio_mouth_belly=RIM["line"]["ratio_mouth_belly"]),
              profile50_sha16=RIM_PROF50_HASH,
-             note="薄圆唇 + 微外撇 + 渐暗内壁；追加 5 环，50 点实测剖面与凹弧域均未改"),
+             note="半椭圆圆弧卷边（G¹ 切向连续）+ 渐暗内壁；追加 12 环、取消外撇，50 点剖面与凹弧域均未改"),
     haptic=dict(dish_depth=DISH, theta_h=round(TH_H, 6), y_h=round(Y_H, 6), y_c=round(Y_C, 6),
                 contact_arc=round(CONTACT_ARC, 6), contact_span_y=round(2*Y_H, 6),
                 wall_margin=round(WMARGIN, 6), edge_c1=round(EDGE_C1, 6), radial_flips=FLIPS,
@@ -298,7 +318,7 @@ GEO = dict(
     selfcheck=dict(pass_n=PASS_N, check_n=len(CHECKS),
                    checks=[dict(name=n, verdict="PASS" if ok else "FAIL", measured=str(m))
                            for n, ok, m in CHECKS]),
-    honest="模型单位主体杯高=1.0（唇缘上伸 '+str(RIM_H)+'）；唇缘形态与凹深属 I 级推定；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
+    honest="模型单位主体杯高=1.0（唇弧上伸 '+str(RIM_H)+'）；唇缘形态与凹深属 I 级推定；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸",
 )
 json.dump(GEO, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
 print("GEOM", OUT, os.path.getsize(OUT), "bytes ·", PASS_N, "/", len(CHECKS))

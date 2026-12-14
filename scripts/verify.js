@@ -45,8 +45,13 @@ const HTML = 'file://' + path.join(ROOT, 'assets/真言品茗杯_展开线稿三
   await page.click('#bSpin');await new Promise(r=>setTimeout(r,400));
   const spinning=await page.evaluate(()=>window.spin);
   await page.click('#bSpin');
+  await page.click('#bContour');await new Promise(r=>setTimeout(r,200));
+  const contour=await page.evaluate(()=>window.showContour);
+  await page.click('[data-m="solid"]');await new Promise(r=>setTimeout(r,200));
+  await page.screenshot({path:path.join(ROOT,'docs/screenshots/shot_contour.png')});
+  await page.click('#bContour');
   const rot= {dyaw:+(after.yaw-before.yaw).toFixed(4),dpitch:+(after.pitch-before.pitch).toFixed(4),
-    full_edges:before.edges,sparse_edges:sparse.edges,spinning,culled:cull.cull};
+    full_edges:before.edges,sparse_edges:sparse.edges,spinning,culled:cull.cull,contour};
   // 判据面板
   await page.click('#bPanel');
   const panel=await page.$eval('#panel',e=>e.innerText);
@@ -58,7 +63,7 @@ const HTML = 'file://' + path.join(ROOT, 'assets/真言品茗杯_展开线稿三
   await page.screenshot({path:path.join(ROOT,'docs/screenshots/shot_mobile.png')});
   const out={modes,hud,foot,panel_n:panel.length,has_matte:panel.includes('手持弧'),
     has_seam:panel.includes('接缝'),has_haptic:panel.includes('手感几何'),
-    has_pair:panel.includes('双杯并置'),has_topo4:panel.includes('完整拓扑四视图'),has_wire3d:panel.includes('线稿三维'),has_rim:panel.includes('杯口复刻'),rot,mobile:{sw:mob.sw,iw:mob.iw,overflow:mob.sw>mob.iw},errors:errs};
+    has_pair:panel.includes('双杯并置'),has_topo4:panel.includes('完整拓扑四视图'),has_wire3d:panel.includes('线稿三维'),has_rim:panel.includes('杯口复刻'),has_contour:panel.includes('圆弧卷边'),rot,mobile:{sw:mob.sw,iw:mob.iw,overflow:mob.sw>mob.iw},errors:errs};
   fs.writeFileSync(path.join(ROOT,'assets/verify.json'),JSON.stringify(out,null,1));
   console.log('VERIFY',JSON.stringify(out,null,1));
   await browser.close();

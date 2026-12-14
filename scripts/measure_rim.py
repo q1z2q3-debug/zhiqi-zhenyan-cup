@@ -13,6 +13,7 @@ from _paths import ASSETS, REF
 
 LINE = os.path.join(REF, "CMP_20261214214515352_4109f752.jpeg")
 PHOTO = os.path.join(REF, "CMP_20261214215028190_d18edafc.png")
+WIRE = os.path.join(REF, "CMP_20261214231344203_01c5f499.png")   # v1.5 曲面网格线框参考
 OUT = os.path.join(ASSETS, "rim_measure.json")
 A = np.asarray(Image.open(LINE).convert("RGB")); g = A[:, :, 0].astype(int)
 ink = g < 130
@@ -76,6 +77,31 @@ def edge_span(y, lo=480, hi=880):
 P_RIM = (edge_span(FRONT_Y), edge_span(FRONT_Y, hi=1024))
 P_BELLY = None      # 成品图腹宽与口沿不同光照带，比值不进口径，避免混算
 
+# ---- 3b) v1.5 线框参考：右杯口沿「圆滑卷边」逐行实测 ----
+W = np.asarray(Image.open(WIRE).convert("RGB")); wg = W.mean(2)
+dark = wg < 150
+# 右杯口沿深线逐行跨度（x500..880, y995..1075）：等间距同心纬环 = 圆滑卷边
+rows = []
+for y in range(995, 1075):
+    xx = np.where(dark[y, 500:880])[0]
+    if len(xx) > 10: rows.append((y, int(xx.min()+500), int(xx.max()+500), int(xx.max()-xx.min())))
+# 外缘最大宽（口沿最外环）、内开口（唇内缘）
+OUTER_W = max(q[3] for q in rows)
+OUTER_Y = [q[0] for q in rows if q[3] == OUTER_W][0]
+# 唇缘纬环：y1001..1025 的连续深线行（每 2 px 一道），取宽度序列
+LIP_ROWS = [q for q in rows if q[0] <= 1026]
+LIP_N = len(LIP_ROWS)
+LIP_DY = np.diff([q[0] for q in LIP_ROWS])
+LIP_DY_CV = float(np.std(LIP_DY)/np.mean(LIP_DY)) if len(LIP_DY) else 0
+LIP_DW = np.diff([q[3] for q in LIP_ROWS])
+# 内开口椭圆宽：取唇缘环带最后一行宽度（近似内缘）
+INNER_W_EST = LIP_ROWS[-1][3]
+BAND_W_PX = (OUTER_W-INNER_W_EST)/2          # 单侧唇缘环带宽
+BAND_FRAC = round(BAND_W_PX/(OUTER_W/2), 5)  # 占口沿半径比例
+# 内壁可见纬线：中心列 x=680 在口沿下方的淡/深线行数
+col = wg[990:1110, 680]
+INNER_LINES = sum(1 for i in range(2, len(col)-2) if col[i] < 215 and col[i] <= col[i-2] and col[i] <= col[i+2])
+
 # ---- 4) 模型单位换算（杯高 456 px = 1.0）----
 CH = 456.0
 U = lambda px: round(px/CH, 6)
@@ -94,10 +120,24 @@ readings = [
          note="负＝由浅入深，是曲面明暗不是平涂"),
     dict(name="成品图唇顶亮边像素数", px=LIP_BRIGHT, unit=U(LIP_BRIGHT), grade="R",
          note="薄唇，相对口沿弧高占比小"),
+    dict(name="线框参考口沿外缘宽", px=OUTER_W, grade="R", source="线框参考"),
+    dict(name="线框参考唇缘同心纬环数", px=LIP_N, grade="R", source="线框参考",
+         note="等间距环带＝圆滑卷边，非直角折返平口"),
+    dict(name="唇缘环间距 CV", px=round(LIP_DY_CV, 5), grade="R", source="线框参考",
+         note="近 0 ＝ 环距均匀、曲率连续"),
+    dict(name="单侧唇缘环带宽/口沿半径", px=BAND_FRAC, grade="R", source="线框参考",
+         note="模型取 WALL/R1 = 0.13590，同量级"),
+    dict(name="内壁可见纬线数", px=INNER_LINES, grade="R", source="线框参考"),
 ]
 out = dict(
-    project="zhiqi-zhenyan-cup", version="v1.4", title="杯口升级复刻 · 逐行实测",
-    sources=dict(line=os.path.basename(LINE), photo=os.path.basename(PHOTO), grade="R（两图逐行实测）"),
+    project="zhiqi-zhenyan-cup", version="v1.5", title="杯口圆滑卷边复刻 · 三图逐行实测",
+    sources=dict(line=os.path.basename(LINE), photo=os.path.basename(PHOTO),
+                 wire=os.path.basename(WIRE), grade="R（三图逐行实测）"),
+    wire=dict(outer_w=OUTER_W, outer_y=OUTER_Y, lip_rings=LIP_N,
+              lip_dy_cv=round(LIP_DY_CV, 5), lip_dw_mean=round(float(np.mean(LIP_DW)), 4),
+              inner_w_est=INNER_W_EST, band_w_px=BAND_W_PX, band_frac=BAND_FRAC,
+              inner_lines=INNER_LINES,
+              note="曲面网格经线连续跨唇缘到内壁；口沿为圆弧卷边收进，不是平的"),
     user_intent="杯口升级复刻一下",
     line=dict(top=TOP, front_arc_y=BOT_ARC, ellipse_w=ELL_W, ellipse_h=ELL_H,
               ellipse_x=list(ELL_X), belly_y=BELLY_Y,
@@ -110,11 +150,11 @@ out = dict(
                glaze_median=round(GLZ, 2), rim_edge_x=list(P_RIM),
                note="成品图腹宽与口沿不同光照带，不取口/腹比值；只证薄唇双亮峰 + 渐暗内壁"),
     model_intent=dict(
-        verdict="薄圆唇 + 微外撇 + 渐暗内壁：在主体外壁末端追加唇缘环，不改 50 点实测剖面",
-        rim_grade="I（唇缘上伸/外撇/圆角为推定，由成品图亮边与内壁深度弱反推）",
-        note="口/腹比 0.951 已由 v1.0 的 50 点剖面端点捕捉，本次不动它；升级的是唇缘形态与内壁可见性"),
+        verdict="圆弧卷边（G¹ 切向连续）+ 渐暗内壁：外壁末端按半椭圆弧卷到内壁，不改 50 点实测剖面",
+        rim_grade="I（唇弧上伸量为推定；环带宽度取 WALL，与线框参考 0.15 同量级）",
+        note="口/腹比 0.951 已由 50 点剖面端点捕捉；v1.5 把 v1.4 手摆 5 环折线换成 12 环半椭圆弧，去掉外撇"),
     readings=readings, n=len(readings),
-    honest="读数来自 AI 生成图/线描稿，非实物取样；唇缘绝对尺寸属 I 级推定，不宣称开模尺寸",
+    honest="读数来自 AI 生成图/线描稿/线框参考，非实物取样；唇弧上伸属 I 级推定，不宣称开模尺寸",
 )
 json.dump(out, open(OUT, "w"), ensure_ascii=False, indent=1)
 print("RIM_MEASURE", OUT, os.path.getsize(OUT), "bytes ·", len(readings), "项")
