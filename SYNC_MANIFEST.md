@@ -1,28 +1,28 @@
-# 同步清单 · v1.2
+# 同步清单 · v1.3
 
-共 **45** 文件。
+共 **50** 文件。
 
 | 文件 | 字节 | SHA-256(16) |
 | --- | --- | --- |
 | `.gitignore` | 43 | 4ab6d9ae74f54800 |
-| `CHANGELOG.md` | 4158 | 977b7251134adf94 |
+| `CHANGELOG.md` | 5240 | 26c633c8b09c06f0 |
 | `LICENSE` | 381 | 84480c921ce56b04 |
-| `README.md` | 5689 | d1e3b7f7d63e9d67 |
+| `README.md` | 6376 | afbeda7a65cb871f |
 | `archive/v1.0_纯颜色分区_geom.json` | 1905 | 51e08fe29ca30726 |
 | `archive/被否稿_镂空假设.md` | 829 | c404085cea1fe647 |
 | `assets/cup_measure.json` | 3794 | 1fae8380e66ee6f5 |
 | `assets/cup_params.json` | 157 | 0b8b30ca07b6738e |
-| `assets/eval.json` | 6571 | e64c85f952e7df77 |
-| `assets/gate.json` | 2559 | 45177474fc844031 |
+| `assets/eval.json` | 7924 | c6076eeae659941b |
+| `assets/gate.json` | 2728 | 16aa1f69fb7c0f32 |
 | `assets/geom.json` | 1107008 | 6458c995fa996c72 |
 | `assets/haptic.json` | 8389 | 6ea692da1519edf0 |
 | `assets/topo_edges.json` | 301728 | 2ad6fe7b7a0b7197 |
 | `assets/topo_views.json` | 840 | aa4733d8f2b55c30 |
-| `assets/verify.json` | 904 | 731f22ec9ad90fcf |
+| `assets/verify.json` | 1122 | 5fb5a0e101acbc92 |
 | `assets/真言品茗杯_完整拓扑线框四视图.png` | 136481 | 2e509b1d6e39505d |
 | `assets/真言品茗杯_完整拓扑线框四视图.svg` | 2499447 | 77de0c9935f5753e |
-| `assets/真言品茗杯_对照板.png` | 470924 | 26d6bfe96de2ddbd |
-| `assets/真言品茗杯_展开线稿三维.html` | 1773835 | 9acf3ad1d1fe18c7 |
+| `assets/真言品茗杯_对照板.png` | 440059 | 9ba16dd1009b632b |
+| `assets/真言品茗杯_展开线稿三维.html` | 1777564 | 0280b77921f58e0f |
 | `assets/真言品茗杯_手感磨砂区专页.png` | 486120 | 43424b9d013d2b0e |
 | `assets/般若真言杯_三视图.png` | 117093 | 64c0f01760371b30 |
 | `docs/01-读数与口径.md` | 1385 | ab07268c72f77afd |
@@ -31,21 +31,26 @@
 | `docs/04-深度裁决与突破路径.md` | 4331 | bdee8fd795fd3e94 |
 | `docs/05-突破落地与验收.md` | 4498 | 8c1b0fa31a2e4fba |
 | `docs/06-整杯矢量完整拓扑线框四视图.md` | 3741 | a10288fbb1213633 |
-| `docs/screenshots/shot_matte.png` | 196907 | 3defc89020da0ec5 |
-| `docs/screenshots/shot_mobile.png` | 114206 | fb489ee56714320f |
-| `docs/screenshots/shot_pair.png` | 168963 | cd91076188420f79 |
-| `docs/screenshots/shot_solid.png` | 140268 | 0acd0b37a6cdbad0 |
-| `docs/screenshots/shot_topo4.png` | 172683 | 3f2685982cf7d06d |
-| `docs/screenshots/shot_unfold.png` | 118523 | e837b3b2453b63ab |
-| `docs/screenshots/shot_wire.png` | 501641 | 25dd61be744877f2 |
+| `docs/07-线稿三维自由旋转.md` | 3119 | 8777c44c5f2f9c29 |
+| `docs/screenshots/shot_matte.png` | 203338 | 24c66e00774ea00c |
+| `docs/screenshots/shot_mobile.png` | 99875 | 44dd91cb2664b38c |
+| `docs/screenshots/shot_pair.png` | 175509 | b40c6e0025588c50 |
+| `docs/screenshots/shot_solid.png` | 146601 | defeca28c1cadfaf |
+| `docs/screenshots/shot_topo4.png` | 178781 | 2939db07490635ac |
+| `docs/screenshots/shot_unfold.png` | 125110 | 8cbe9043d00eeb84 |
+| `docs/screenshots/shot_wire.png` | 506521 | 3fc3df3ca58b4184 |
+| `docs/screenshots/shot_wire3d.png` | 259199 | 45bfc9cb4e2a19b4 |
+| `docs/screenshots/shot_wire3d_cull.png` | 318339 | ddd31751d23974ed |
+| `docs/screenshots/shot_wire3d_rotated.png` | 334770 | d4df6a908a712ed4 |
+| `docs/screenshots/shot_wire3d_sparse_matte.png` | 313883 | 8a3a9ad83ea3b2e3 |
 | `reference/CMP_20261214214515352_4109f752.jpeg` | 64819 | f92b30a69e452dd3 |
 | `reference/CMP_20261214215028190_d18edafc.png` | 54762 | 64c2ce90a88102f5 |
 | `scripts/_paths.py` | 507 | 98aad51f6393ce89 |
 | `scripts/build_cup.py` | 14225 | d77bb1c35650ba01 |
-| `scripts/build_html.py` | 28169 | 248f24f21726cc99 |
-| `scripts/eval_cup.py` | 11787 | 04ffc10aacac3c81 |
+| `scripts/build_html.py` | 31898 | 6bd2024013b893b4 |
+| `scripts/eval_cup.py` | 13559 | 532c0b7fee0b84a3 |
 | `scripts/haptic_arc.py` | 10957 | 76ccc5176fdda075 |
-| `scripts/make_images.py` | 5726 | c485bf65b95a0864 |
+| `scripts/make_images.py` | 6156 | 05afea3d2578f355 |
 | `scripts/measure_cup.py` | 7920 | 7411f082fbff9ded |
 | `scripts/topo_views.py` | 12634 | 8585dc3b0e4f420e |
-| `scripts/verify.js` | 2333 | 74fb0edd6291928e |
+| `scripts/verify.js` | 4045 | 81a6bb0b629857e0 |

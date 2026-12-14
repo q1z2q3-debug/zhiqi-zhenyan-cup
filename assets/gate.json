@@ -27,20 +27,20 @@
   {
    "script": "scripts/build_html.py",
    "output": "assets/真言品茗杯_展开线稿三维.html",
-   "script_sha": "248f24f21726cc992b158a18c4a88454ece3c279944b7530f475a43c8a33eed2",
-   "output_sha": "9acf3ad1d1fe18c71f55d0bd815ab97f5746e13f0143403c0c19ffb0b3f303f6"
+   "script_sha": "6bd2024013b893b4d110e3c989b73b21b59286342fbfaa86b3670e38913a6edd",
+   "output_sha": "0280b77921f58e0f56ed168c6543916f0e9b68bb209670c71c03866dc313d2e7"
   },
   {
    "script": "scripts/verify.js",
    "output": "assets/verify.json",
-   "script_sha": "74fb0edd6291928e3774f5921f376096208b0c8903b84d17b1c1b93e745dc4ce",
-   "output_sha": "731f22ec9ad90fcf7f7581c6a5b3339b5f5295e4178fd0a3eff9b7cb0ec98eca"
+   "script_sha": "81a6bb0b629857e026362068d423d9bb3949a910a8f9962cb7fc0c8d41839189",
+   "output_sha": "5fb5a0e101acbc927d467561bf1a1876beceb08b33f550cb5b8f352b03f29f29"
   },
   {
    "script": "scripts/eval_cup.py",
    "output": "assets/eval.json",
-   "script_sha": "04ffc10aacac3c8186af5c6c84e3101a52c6677f1bcabeefd10673b2807d1283",
-   "output_sha": "e64c85f952e7df77fd544aec857dd217a3dd373337538d047e24f783dacb0a65"
+   "script_sha": "532c0b7fee0b84a38f5a96d0490f970fa6613369a6eb42b96621af6d00340a03",
+   "output_sha": "c6076eeae659941b0bd32634b3af53b66265e498038c119157e3f0649074a029"
   }
  ],
  "gates": [
@@ -65,6 +65,14 @@
    "verdict": "PASS"
   },
   {
+   "name": "自由旋转交互实测（yaw/pitch 变化）",
+   "verdict": "PASS"
+  },
+  {
+   "name": "线稿两档边集与网格一致",
+   "verdict": "PASS"
+  },
+  {
    "name": "SVG 纯矢量且零外链",
    "verdict": "PASS"
   },
@@ -85,7 +93,7 @@
    "verdict": "PASS"
   }
  ],
- "pass_n": 10,
- "check_n": 10,
+ "pass_n": 12,
+ "check_n": 12,
  "verdict": "PASS"
 }

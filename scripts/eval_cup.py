@@ -51,10 +51,10 @@ ck("铭文只作叠加层、不进网格", "inscriptions 独立", len(G["inscrip
 ck("存疑条目分级标注", "I（存疑）", sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]), sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]) == 2)
 ck("构建自检", f"{G['selfcheck']['check_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"], G["selfcheck"]["pass_n"] == G["selfcheck"]["check_n"])
 ck("页面零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
-ck("五档视图齐备", "五档", "5" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图"]))
+ck("六档视图齐备", "六档", "6" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图","⑥ 线稿三维·可旋转"]))
 ck("移动端 390 宽无横向溢出", "sw=iw", VF.get("mobile", {}).get("sw"), VF.get("mobile", {}).get("overflow") is False)
 ck("控制台零报错", "[]", len(VF.get("errors", [])), len(VF.get("errors", [])) == 0)
-ck("运行时五档截图齐备", "5", len(VF.get("modes", [])), len(VF.get("modes", [])) == 5)
+ck("运行时六档截图齐备", "6", len(VF.get("modes", [])), len(VF.get("modes", [])) == 6)
 # ---- v1.1 手感几何判据（成品网格重算，不读裁决侧结论）----
 GH = G["haptic"]; AD = HP["adopted_row"]
 ck("凹深 = 预注册裁决采纳值", str(HP["adopted"]), G["dish_depth"], G["dish_depth"] == HP["adopted"] == CP["dish_depth"])
@@ -92,6 +92,18 @@ ck("SVG 体积 ≤ 3.0 MB", "≤3.0", round(TV["svg_bytes"]/1e6, 3), TV["svg_byt
 ck("PNG 预览与 SVG 同数据", "存在", os.path.basename(TV["png"]), os.path.exists(os.path.join(ASSETS, TV["png"])))
 ck("页面 ⑤ 态同数据即时绘制", "topo_edges 内联", "topo_edges" in H, "topo_edges" in H and "drawTopo4" in H)
 ck("验收面板含完整拓扑四视图条目", "True", VF.get("has_topo4"), VF.get("has_topo4") is True)
+# ---- v1.3 线稿三维·自由旋转 ----
+R = VF.get("rot", {})
+ck("页面含 drawWire3D 与四开关", "4", sum(1 for q in ["drawWire3D","bFull","bSpin","bCull"] if q in H), all(q in H for q in ["drawWire3D","bFull","bSpin","bCull"]))
+ck("验收面板含线稿三维条目", "True", VF.get("has_wire3d"), VF.get("has_wire3d") is True)
+ck("拖拽自由旋转：yaw 实测变化", "|Δ|>0.5", R.get("dyaw"), abs(R.get("dyaw", 0)) > .5)
+ck("拖拽自由旋转：pitch 实测变化", "|Δ|>0.1", R.get("dpitch"), abs(R.get("dpitch", 0)) > .1)
+ck("完整线集 = 24672（四视图同数据）", str(G["E"]), R.get("full_edges"), R.get("full_edges") == G["E"])
+ck("抽稀线集 = topo 长度", str(len(G["topo"])), R.get("sparse_edges"), R.get("sparse_edges") == len(G["topo"]))
+ck("R 自转开关生效", "True", R.get("spinning"), R.get("spinning") is True)
+ck("Q 剔背面开关生效", "True", R.get("culled"), R.get("culled") is True)
+ck("旋转后截图 / 剔背面截图 / 抽稀赭线截图齐备", "3", sum(1 for q in ["shot_wire3d_rotated.png","shot_wire3d_cull.png","shot_wire3d_sparse_matte.png"] if os.path.exists(os.path.join(ROOT, "docs", "screenshots", q))), sum(1 for q in ["shot_wire3d_rotated.png","shot_wire3d_cull.png","shot_wire3d_sparse_matte.png"] if os.path.exists(os.path.join(ROOT, "docs", "screenshots", q))) == 3)
+ck("线稿三维仍零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
 PASS = sum(1 for q in CH if q["verdict"] == "PASS")
 OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
            seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
@@ -124,6 +136,8 @@ with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
 gate = [("清单一致", len(reg) == 7), ("产物 SHA 登记", all(q[3] for q in reg)),
         ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
         ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
+        ("自由旋转交互实测（yaw/pitch 变化）", abs(R.get("dyaw", 0)) > .5 and abs(R.get("dpitch", 0)) > .1),
+        ("线稿两档边集与网格一致", R.get("full_edges") == G["E"] and R.get("sparse_edges") == len(G["topo"])),
         ("SVG 纯矢量且零外链", PARSE_OK and len(IMGS) == 0 and SVG.count('href="http') == 0),
         ("四视图线段数与完整边集一致", NCMD == EXP_CMD),
         ("检验侧独立（不读施工产物）", "独立" in HP["independence"]),

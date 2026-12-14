@@ -69,7 +69,8 @@ button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 <canvas id="cv"></canvas>
 <div id="top">
  <button data-m="solid" class="on">① 三维釉面</button><button data-m="wire">② 线稿三视</button>
- <button data-m="unfold">③ 展开长卷</button><button data-m="pair">④ 双杯并置</button><button data-m="topo4">⑤ 完整拓扑四视图</button><button id="bRef">P 参考衬底</button>
+ <button data-m="unfold">③ 展开长卷</button><button data-m="pair">④ 双杯并置</button><button data-m="topo4">⑤ 完整拓扑四视图</button><button data-m="wire3d">⑥ 线稿三维·可旋转</button><button id="bRef">P 参考衬底</button>
+ <button id="bFull">F 完整/抽稀线</button><button id="bSpin">R 自转</button><button id="bCull">Q 剔背面</button>
  <button id="bM">M 磨砂高亮</button><button id="bPanel">? 判据与口径</button>
 </div>
 <div id="hud"></div><div id="foot"></div><div id="panel"></div>
@@ -79,7 +80,7 @@ var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
 function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',resize);resize();
-var mode='solid',yaw=0,pitch=.10,zoom=1,spin=false,showRef=false,hiMatte=false,showPanel=false,cup='R',viewScale=1,topoZoom=1,topoPX=0,topoPY=0;
+var mode='solid',yaw=0,pitch=.10,zoom=1,spin=false,showRef=false,hiMatte=false,showPanel=false,cup='R',viewScale=1,topoZoom=1,topoPX=0,topoPY=0,wireFull=true,cull=false;
 var IMGEL={};for(var k in IMG){var im=new Image();im.src=IMG[k];IMGEL[k]=im;}
 var INK='#33322f',INK2='#78746b',LINE='#d9d2c0',ACC='#a8482f',BLUE='#3a607a';
 
@@ -261,6 +262,49 @@ function drawPair(){
  ctx.fillStyle=INK2;ctx.font='13px "WenQuanYi Micro Hei",serif';
  rows.forEach(function(t,i){ctx.fillText('· '+t,rx,ry+44+i*24);});
 }
+/* ---- ⑥ 线稿三维：同一份完整边集做实时旋转投影（自由旋转，无实体填充） ---- */
+function drawWire3D(){
+ var E=wireFull?G.topo_edges.edges:G.topo,MB=G.topo_edges.mbound;
+ var rp=G.V.map(rot),P=rp.map(proj);
+ var da=Math.min.apply(null,rp.map(function(q){return q[2];})),
+     db=Math.max.apply(null,rp.map(function(q){return q[2];}));
+ /* 背面剔除：精确边-面邻接（一次构建）+ 旋转后法向，Q 可切 */
+ var faceN=null,EA=null;
+ if(cull){
+  if(!EA){EA={};for(var fi=0;fi<G.faces.length;fi++){var f=G.faces[fi];
+   for(var q=0;q<f.length;q++){var a=f[q],bb=f[(q+1)%f.length],k=Math.min(a,bb)*20000+Math.max(a,bb);
+    (EA[k]||(EA[k]=[])).push(fi);}}}
+  faceN=[];for(var fi=0;fi<G.faces.length;fi++){var f=G.faces[fi],
+   A=rp[f[0]],B=rp[f[1]],C=rp[f[2]];
+  var nz=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]),
+      nx=(B[1]-A[1])*(C[2]-A[2])-(B[2]-A[2])*(C[1]-A[1]),
+      ny=(B[2]-A[2])*(C[0]-A[0])-(B[0]-A[0])*(C[2]-A[2]);
+  var L=Math.hypot(nx,ny,nz)||1;faceN.push(nz/L);}}
+ var bk=[];for(var l=0;l<5;l++)bk.push([]);
+ var drawn=0;
+ for(var j=0;j<E.length;j++){var a=E[j][0],b=E[j][1];
+  if(cull){var k=Math.min(a,b)*20000+Math.max(a,b),fs=EA[k],front=false;
+   if(fs)for(var q=0;q<fs.length;q++)if(faceN[fs[q]]>0.02){front=true;break;}
+   if(!front)continue;}
+  var d=(rp[a][2]+rp[b][2])/2,t=(d-da)/(db-da+1e-12),li=Math.min(4,Math.floor(t*5));
+  bk[li].push([a,b]);drawn++;}
+ for(var l=0;l<5;l++){
+  ctx.strokeStyle=LEVEL_COL[l];ctx.lineWidth=.40*(1+.10*l);ctx.beginPath();
+  for(var q=0;q<bk[l].length;q++){var a=bk[l][q][0],b=bk[l][q][1];
+   ctx.moveTo(P[a][0],P[a][1]);ctx.lineTo(P[b][0],P[b][1]);}
+  ctx.stroke();}
+ /* 磨砂赭线：与四视图同一份面片邻接真算边界，旋转时随曲面走 */
+ if(hiMatte){ctx.strokeStyle='rgba(168,72,48,.92)';ctx.lineWidth=1.7;ctx.beginPath();
+  for(var j=0;j<MB.length;j++){var a=MB[j][0],b=MB[j][1];
+   ctx.moveTo(P[a][0],P[a][1]);ctx.lineTo(P[b][0],P[b][1]);}ctx.stroke();}
+ ctx.fillStyle=INK;ctx.textAlign='left';ctx.font='14px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('线稿三维 · 拖拽自由旋转 ／ 滚轮缩放 ／ F 切完整·抽稀 ／ R 自转 ／ M 赭线 ／ Q 剔背面',16,H-64);
+ ctx.fillStyle=INK2;ctx.font='12px "WenQuanYi Micro Hei",serif';
+ ctx.fillText('yaw '+(yaw*180/Math.PI).toFixed(1)+'° ｜ pitch '+(pitch*180/Math.PI).toFixed(1)
+   +'° ｜ '+(wireFull?'完整 '+G.topo_edges.E+' 边':'抽稀 '+G.topo.length+' 边')
+   +' ｜ '+(cull?'剔背面 画 '+drawn:'全画 '+E.length)+' ｜ 深度五档 ｜ rot(yaw,pitch)',16,H-44);
+ ctx.textAlign='left';
+}
 /* ---- ⑤ 整杯矢量完整拓扑线框四视图（与独立 SVG 同一份边集/投影/色阶） ---- */
 var LEVEL_COL=['#2f3f4a','#4a6270','#6c8490','#96a8ae','#c4cdd0'];
 var YAWT=35*Math.PI/180, PIT=22*Math.PI/180;
@@ -338,7 +382,7 @@ function drawRef(){
 }
 function draw(){
  ctx.clearRect(0,0,W,H);drawRef();
- if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else if(mode==='pair')drawPair();else if(mode==='topo4')drawTopo4();else drawUnfold();
+ if(mode==='solid')drawSolid();else if(mode==='wire')drawWire();else if(mode==='pair')drawPair();else if(mode==='topo4')drawTopo4();else if(mode==='wire3d')drawWire3D();else drawUnfold();
  ctx.fillStyle=INK;ctx.font='17px "WenQuanYi Micro Hei",serif';ctx.textAlign='left';
  ctx.fillText('真言（咒）品茗杯 · 手持弧形手感磨砂',14,44);ctx.textAlign='left';
  var hud=document.getElementById('hud');
@@ -348,9 +392,9 @@ function draw(){
   +' ｜ 高/杯高 '+G.meta.measure.ellipse.frac_h.toFixed(4)+' ｜ 接缝比 '+SR.ratio.toFixed(3)
   +'<br>手持弧：凹深 '+G.dish.toFixed(3)+' ｜ 接触弧长 '+G.haptic.contact_arc.toFixed(4)
   +' ｜ 偏角 p95 '+G.adopted.normal_dev_p95.toFixed(2)+'° ｜ 裁决 '+G.adopted.verdict;
- document.getElementById('hud').style.display=(mode==='pair'||mode==='topo4')?'none':'block';
- document.getElementById('foot').textContent='五档：展开／线稿／三维／双杯并置／完整拓扑四视图 ｜ 拖拽旋转 · 滚轮缩放 · P 衬底 · M 磨砂 · 1/2/3/4/5 切档'
-  +' ｜ ⑤ 态滚轮缩放/拖拽平移 · 0 复位 · C 切 L/R 杯 · 零外链 · 断网可开 · 铭文只叠加 · 读数来自 AI 生成图/线描稿，非实物取样';
+ document.getElementById('hud').style.display=(mode==='pair'||mode==='topo4'||mode==='wire3d')?'none':'block';
+ document.getElementById('foot').textContent='六档：展开／线稿／三维／双杯／拓扑四视／线稿三维可旋转 ｜ 拖拽自由旋转 · 滚轮缩放 · P 衬底 · M 赭线 · 1–6 切档'
+  +' ｜ ⑤ 滚轮缩放/平移 · 0 复位 · ⑥ F 完整/抽稀 · R 自转 · Q 剔背面 · C 切 L/R 杯 · 零外链 · 断网可开 · 铭文只叠加 · 读数来自 AI 生成图/线描稿，非实物取样';
 }
 /* ---- 交互 ---- */
 var drag=false,lx=0,ly=0;
@@ -367,6 +411,9 @@ cv.addEventListener('wheel',function(e){e.preventDefault();
 function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});draw();}
 document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){setMode(b.dataset.m);};});
 document.getElementById('bRef').onclick=function(){showRef=!showRef;this.classList.toggle('on',showRef);draw();};
+document.getElementById('bFull').onclick=function(){wireFull=!wireFull;this.classList.toggle('on',wireFull);draw();};
+document.getElementById('bSpin').onclick=function(){spin=!spin;this.classList.toggle('on',spin);};
+document.getElementById('bCull').onclick=function(){cull=!cull;this.classList.toggle('on',cull);draw();};
 document.getElementById('bM').onclick=function(){hiMatte=!hiMatte;this.classList.toggle('on',hiMatte);draw();};
 document.getElementById('bPanel').onclick=function(){showPanel=!showPanel;document.getElementById('panel').style.display=showPanel?'block':'none';};
 document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
@@ -376,6 +423,7 @@ document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
    +'｜壁厚余量 '+G.haptic.wall_margin.toFixed(4)+'｜共曲面残差 '+G.haptic.co_residual.toExponential(1)+'</td></tr>'
  +'<tr><td>扰动裁决</td><td>8 候选采纳 1 否决 7；明暗等价偏角 '+G.adopted.lambert_deg+'°，几何项限 '+G.adopted.limit_deg+'°（哑光吸光占大头）</td></tr>'
  +'<tr><td>双杯并置</td><td>左 L 光面（未变形顶点解析反推）/ 右 R 凹弧成品网格，共用同一剖面与拓扑</td></tr>'
+ +'<tr><td>线稿三维·可旋转</td><td>同一份完整/抽稀边集在 rot(yaw,pitch) 下实时投影，拖拽自由旋转、滚轮缩放、R 自转、F 切完整·抽稀、M 赭线、Q 剔背面；纯线稿无实体填充</td></tr>'
  +'<tr><td>完整拓扑四视图</td><td>正/侧/俯/轴测四格，'+G.topo_edges.E+' 条唯一面边逐视全画（'+G.topo_meta.n_segments+' 线段），'
    +'深度五档色阶，磨砂边界 '+G.topo_meta.n_mbound+' 条赭色单列；矢量主交付为独立 SVG（'+G.topo_meta.svg_bytes+' 字节）</td></tr>'
  +'<tr><td>非镂空证据</td><td>边界边 '+G.meta.BND+' ｜ χ '+G.meta.chi+' ｜ 亏格 '+G.meta.genus+' ｜ 共曲面径向残差 '+G.meta.rad_res.toExponential(1)+'</td></tr>'
@@ -385,13 +433,14 @@ document.getElementById('panel').innerHTML='<h3>判据与口径</h3><table>'
  +'<tr><td>铭文</td><td>只作叠加层，不进网格；「大明咒／無上咒」图28 未见，标 I 级存疑</td></tr>'
  +'<tr><td>边界</td><td>AI 生成图非实物取样，不宣称开模尺寸；被否稿（镂空假设）另库留痕</td></tr></table>';
 addEventListener('keydown',function(e){var k=e.key.toLowerCase();
- if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');else if(k==='4')setMode('pair');else if(k==='5')setMode('topo4');
+ if(k==='1')setMode('solid');else if(k==='2')setMode('wire');else if(k==='3')setMode('unfold');else if(k==='4')setMode('pair');else if(k==='5')setMode('topo4');else if(k==='6')setMode('wire3d');
  else if(k==='p')document.getElementById('bRef').click();else if(k==='m')document.getElementById('bM').click();
- else if(k==='?')document.getElementById('bPanel').click();else if(k==='c'){cup=cup==='R'?'L':'R';draw();}else if(k==='0'){topoZoom=1;topoPX=topoPY=0;draw();}});
-function loop(){if(spin&&mode==='solid'){yaw+=.003;draw();}requestAnimationFrame(loop);}
+ else if(k==='?')document.getElementById('bPanel').click();else if(k==='c'){cup=cup==='R'?'L':'R';draw();}else if(k==='0'){topoZoom=1;topoPX=topoPY=0;yaw=0;pitch=.10;zoom=1;draw();}
+ else if(k==='f')document.getElementById('bFull').click();else if(k==='r')document.getElementById('bSpin').click();else if(k==='q')document.getElementById('bCull').click();});
+function loop(){if(spin&&(mode==='solid'||mode==='wire3d')){yaw+=.003;draw();}requestAnimationFrame(loop);}
 draw();loop();
 </script></body></html>'''
 html = (TPL.replace("__GEO__", json.dumps(D, ensure_ascii=False, separators=(",", ":")))
            .replace("__IMG__", json.dumps(IMG, ensure_ascii=False)))
 open(OUT, "w", encoding="utf-8").write(html)
-print("HTML", OUT, os.path.getsize(OUT), "bytes · 五档 · 零外链 · 磨砂面片", len(G["matte_faces"]))
+print("HTML", OUT, os.path.getsize(OUT), "bytes · 六档 · 零外链 · 磨砂面片", len(G["matte_faces"]))

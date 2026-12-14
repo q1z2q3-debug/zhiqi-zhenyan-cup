@@ -122,9 +122,9 @@
    "note": ""
   },
   {
-   "name": "五档视图齐备",
-   "gate": "五档",
-   "measured": "5",
+   "name": "六档视图齐备",
+   "gate": "六档",
+   "measured": "6",
    "verdict": "PASS",
    "note": ""
   },
@@ -143,9 +143,9 @@
    "note": ""
   },
   {
-   "name": "运行时五档截图齐备",
-   "gate": "5",
-   "measured": "5",
+   "name": "运行时六档截图齐备",
+   "gate": "6",
+   "measured": "6",
    "verdict": "PASS",
    "note": ""
   },
@@ -323,10 +323,80 @@
    "measured": "True",
    "verdict": "PASS",
    "note": ""
+  },
+  {
+   "name": "页面含 drawWire3D 与四开关",
+   "gate": "4",
+   "measured": "4",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "验收面板含线稿三维条目",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "拖拽自由旋转：yaw 实测变化",
+   "gate": "|Δ|>0.5",
+   "measured": "1.44",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "拖拽自由旋转：pitch 实测变化",
+   "gate": "|Δ|>0.1",
+   "measured": "0.42",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "完整线集 = 24672（四视图同数据）",
+   "gate": "24672",
+   "measured": "24672",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "抽稀线集 = topo 长度",
+   "gate": "16561",
+   "measured": "16561",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "R 自转开关生效",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "Q 剔背面开关生效",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "旋转后截图 / 剔背面截图 / 抽稀赭线截图齐备",
+   "gate": "3",
+   "measured": "3",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "线稿三维仍零外链",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
   }
  ],
- "pass_n": 46,
- "check_n": 46,
+ "pass_n": 56,
+ "check_n": 56,
  "seam": {
   "first": 0.017263,
   "med": 0.016346,
