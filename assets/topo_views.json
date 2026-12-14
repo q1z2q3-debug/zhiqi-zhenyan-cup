@@ -1,0 +1,29 @@
+{
+ "svg": "真言品茗杯_完整拓扑线框四视图.svg",
+ "png": "真言品茗杯_完整拓扑线框四视图.png",
+ "svg_bytes": 2499447,
+ "png_bytes": 136481,
+ "W": 1600,
+ "H": 1646,
+ "scale": 250.0,
+ "views": [
+  "① 正视 FRONT",
+  "② 侧视 SIDE",
+  "③ 俯视 TOP",
+  "④ 轴测立体 ISO"
+ ],
+ "n_edges": 24672,
+ "n_segments": 98688,
+ "n_levels": 5,
+ "n_mbound": 78,
+ "n_mbound_segments": 312,
+ "n_paths": 26,
+ "proj": {
+  "front": "(x,y), depth z",
+  "side": "(z,y), depth x",
+  "top": "(x,-z), depth y",
+  "iso": "rot(35°,22°) 后正交, depth z'"
+ },
+ "grade": "A（环向等分与正交派生）+ R2（椭圆域）+ I（凹深推定）",
+ "honest": "完整边集由成品网格真算；深度色阶为可视化分层，不改变几何；读数来自 AI 生成图/线描稿，非实物取样，不宣称开模尺寸"
+}

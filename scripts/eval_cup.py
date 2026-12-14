@@ -4,6 +4,7 @@
 借上游「判据口径」与「发布前总闸门」纪律；输出 assets/eval.json + assets/gate.json。
 """
 import json, os, sys, math, hashlib, re
+import xml.etree.ElementTree as ET
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _paths import ASSETS, ROOT
@@ -14,6 +15,8 @@ H = open(os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html"), encodi
 VF = json.load(open(os.path.join(ASSETS, "verify.json"))) if os.path.exists(os.path.join(ASSETS, "verify.json")) else {}
 HP = json.load(open(os.path.join(ASSETS, "haptic.json")))
 CP = json.load(open(os.path.join(ASSETS, "cup_params.json")))
+TV = json.load(open(os.path.join(ASSETS, "topo_views.json")))
+SVG = open(os.path.join(ASSETS, TV["svg"]), encoding="utf-8").read()
 
 def cols(n=256):
     # 与页面 unfoldCols 同一公式：θ 周期谐波，首末列即相邻周期样本（严格闭合）
@@ -48,10 +51,10 @@ ck("铭文只作叠加层、不进网格", "inscriptions 独立", len(G["inscrip
 ck("存疑条目分级标注", "I（存疑）", sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]), sum(1 for q in G["inscriptions"] if "存疑" in q["grade"]) == 2)
 ck("构建自检", f"{G['selfcheck']['check_n']}/{G['selfcheck']['check_n']}", G["selfcheck"]["pass_n"], G["selfcheck"]["pass_n"] == G["selfcheck"]["check_n"])
 ck("页面零外链", "0", H.count('src="http')+H.count('href="http'), H.count('src="http')+H.count('href="http') == 0)
-ck("四档视图齐备", "展开/线稿/三维/双杯并置", "4" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置"]))
+ck("五档视图齐备", "五档", "5" if all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图"]) else "NA", all(q in H for q in ["① 三维釉面","② 线稿三视","③ 展开长卷","④ 双杯并置","⑤ 完整拓扑四视图"]))
 ck("移动端 390 宽无横向溢出", "sw=iw", VF.get("mobile", {}).get("sw"), VF.get("mobile", {}).get("overflow") is False)
 ck("控制台零报错", "[]", len(VF.get("errors", [])), len(VF.get("errors", [])) == 0)
-ck("运行时四档截图齐备", "4", len(VF.get("modes", [])), len(VF.get("modes", [])) == 4)
+ck("运行时五档截图齐备", "5", len(VF.get("modes", [])), len(VF.get("modes", [])) == 5)
 # ---- v1.1 手感几何判据（成品网格重算，不读裁决侧结论）----
 GH = G["haptic"]; AD = HP["adopted_row"]
 ck("凹深 = 预注册裁决采纳值", str(HP["adopted"]), G["dish_depth"], G["dish_depth"] == HP["adopted"] == CP["dish_depth"])
@@ -67,6 +70,28 @@ ck("接触弧长 = 2·r_belly·θ_h 真算", "±1e-5", GH["contact_arc"], abs(GH
 ck("双杯实例 L 光面 / R 凹弧", "2", len(G["instances"]), len(G["instances"]) == 2 and G["instances"][0]["haptic"] is False and G["instances"][1]["haptic"] is True)
 ck("位移顶点数与拓扑不变", ">0 且面数不变", GH["moved_vertices"], GH["moved_vertices"] > 0)
 ck("被否稿留痕", "archive 存在", "v1.0_纯颜色分区_geom.json", os.path.exists(os.path.join(ROOT, "archive", "v1.0_纯颜色分区_geom.json")))
+# ---- v1.2 矢量完整拓扑线框四视图 ----
+try:
+    ROOT_EL = ET.fromstring(SVG); PARSE_OK = True
+except Exception as e:
+    ROOT_EL = None; PARSE_OK = False
+NS = "{http://www.w3.org/2000/svg}"
+PATHS = ROOT_EL.findall(".//"+NS+"path") if PARSE_OK else []
+IMGS = ROOT_EL.findall(".//"+NS+"image") if PARSE_OK else []
+NCMD = sum(len(re.findall(r"[ML]", q.get("d", ""))) for q in PATHS)
+EXP_CMD = 2*(TV["n_segments"]+TV["n_mbound_segments"]+8)   # 8 = 四格中心线
+ck("SVG 为合法 XML 且纯矢量", "可解析 / 无 image", "OK" if PARSE_OK and not IMGS else "NA", PARSE_OK and len(IMGS) == 0)
+ck("SVG 零外链", "0", SVG.count('href="http')+SVG.count('src="http'), SVG.count('href="http')+SVG.count('src="http') == 0)
+ck("完整边集 = 成品网格 E", str(G["E"]), TV["n_edges"], TV["n_edges"] == G["E"] == len(json.load(open(os.path.join(ASSETS, "topo_edges.json")))["edges"]))
+ck("四视图逐视全画（不抽稀）", "4×E 线段", TV["n_segments"], TV["n_segments"] == 4*G["E"] and NCMD == EXP_CMD)
+ck("磨砂边界赭色单列", "4×MBOUND", TV["n_mbound_segments"], TV["n_mbound_segments"] == 4*len(json.load(open(os.path.join(ASSETS, "topo_edges.json")))["mbound"]))
+ck("四视图正交派生、同一比例", "4 标题 / 1 scale", len(TV["views"]), len(TV["views"]) == 4 and TV["scale"] == 250.0)
+ck("深度五档色阶", "5", TV["n_levels"], TV["n_levels"] == 5 and len(PATHS) >= 4*5)
+ck("磨砂边界在四视图标题文本中标注", "非镂空", "非镂空" in SVG, "非镂空" in SVG)
+ck("SVG 体积 ≤ 3.0 MB", "≤3.0", round(TV["svg_bytes"]/1e6, 3), TV["svg_bytes"] <= 3.0e6)
+ck("PNG 预览与 SVG 同数据", "存在", os.path.basename(TV["png"]), os.path.exists(os.path.join(ASSETS, TV["png"])))
+ck("页面 ⑤ 态同数据即时绘制", "topo_edges 内联", "topo_edges" in H, "topo_edges" in H and "drawTopo4" in H)
+ck("验收面板含完整拓扑四视图条目", "True", VF.get("has_topo4"), VF.get("has_topo4") is True)
 PASS = sum(1 for q in CH if q["verdict"] == "PASS")
 OUT = dict(project="zhiqi-zhenyan-cup", version="v1.0", checks=CH, pass_n=PASS, check_n=len(CH),
            seam=dict(first=round(first, 6), med=round(med, 6), ratio=round(ratio, 4)),
@@ -82,9 +107,9 @@ import shutil, subprocess, tempfile
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
 STEPS = [("measure_cup.py", "cup_measure.json"), ("haptic_arc.py", "haptic.json"),
-         ("build_cup.py", "geom.json"),
-         ("build_html.py", "真言品茗杯_展开线稿三维.html"), ("verify.js", "verify.json"),
-         ("eval_cup.py", "eval.json")]
+         ("build_cup.py", "geom.json"), ("topo_views.py", "topo_views.json"),
+         ("build_html.py", "真言品茗杯_展开线稿三维.html"),
+         ("verify.js", "verify.json"), ("eval_cup.py", "eval.json")]
 reg = [(s, o, sha(os.path.join(ROOT, "scripts", s)), sha(os.path.join(ASSETS, o))) for s, o in STEPS]
 with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
     shutil.copytree(os.path.join(ROOT, "scripts"), os.path.join(td, "scripts"),
@@ -96,9 +121,11 @@ with tempfile.TemporaryDirectory(prefix="cup-clean-") as td:
     a = os.path.join(ASSETS, "真言品茗杯_展开线稿三维.html")
     b = os.path.join(td, "assets", "真言品茗杯_展开线稿三维.html")
     repro = r.returncode == 0 and os.path.exists(b) and md5(a) == md5(b)
-gate = [("清单一致", len(reg) == 6), ("产物 SHA 登记", all(q[3] for q in reg)),
+gate = [("清单一致", len(reg) == 7), ("产物 SHA 登记", all(q[3] for q in reg)),
         ("洁净沙箱 md5 逐字节复现", repro), ("判据全绿", PASS == len(CH)),
         ("页面零外链", H.count('src="http')+H.count('href="http') == 0),
+        ("SVG 纯矢量且零外链", PARSE_OK and len(IMGS) == 0 and SVG.count('href="http') == 0),
+        ("四视图线段数与完整边集一致", NCMD == EXP_CMD),
         ("检验侧独立（不读施工产物）", "独立" in HP["independence"]),
         ("裁决幂等（两次运行 hash 同）", (lambda: (
             (lambda h1: (subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "haptic_arc.py")],

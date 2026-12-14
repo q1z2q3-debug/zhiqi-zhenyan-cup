@@ -122,9 +122,9 @@
    "note": ""
   },
   {
-   "name": "四档视图齐备",
-   "gate": "展开/线稿/三维/双杯并置",
-   "measured": "4",
+   "name": "五档视图齐备",
+   "gate": "五档",
+   "measured": "5",
    "verdict": "PASS",
    "note": ""
   },
@@ -143,9 +143,9 @@
    "note": ""
   },
   {
-   "name": "运行时四档截图齐备",
-   "gate": "4",
-   "measured": "4",
+   "name": "运行时五档截图齐备",
+   "gate": "5",
+   "measured": "5",
    "verdict": "PASS",
    "note": ""
   },
@@ -239,10 +239,94 @@
    "measured": "v1.0_纯颜色分区_geom.json",
    "verdict": "PASS",
    "note": ""
+  },
+  {
+   "name": "SVG 为合法 XML 且纯矢量",
+   "gate": "可解析 / 无 image",
+   "measured": "OK",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "SVG 零外链",
+   "gate": "0",
+   "measured": "0",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "完整边集 = 成品网格 E",
+   "gate": "24672",
+   "measured": "24672",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "四视图逐视全画（不抽稀）",
+   "gate": "4×E 线段",
+   "measured": "98688",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "磨砂边界赭色单列",
+   "gate": "4×MBOUND",
+   "measured": "312",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "四视图正交派生、同一比例",
+   "gate": "4 标题 / 1 scale",
+   "measured": "4",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "深度五档色阶",
+   "gate": "5",
+   "measured": "5",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "磨砂边界在四视图标题文本中标注",
+   "gate": "非镂空",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "SVG 体积 ≤ 3.0 MB",
+   "gate": "≤3.0",
+   "measured": "2.499",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "PNG 预览与 SVG 同数据",
+   "gate": "存在",
+   "measured": "真言品茗杯_完整拓扑线框四视图.png",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "页面 ⑤ 态同数据即时绘制",
+   "gate": "topo_edges 内联",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "name": "验收面板含完整拓扑四视图条目",
+   "gate": "True",
+   "measured": "True",
+   "verdict": "PASS",
+   "note": ""
   }
  ],
- "pass_n": 34,
- "check_n": 34,
+ "pass_n": 46,
+ "check_n": 46,
  "seam": {
   "first": 0.017263,
   "med": 0.016346,

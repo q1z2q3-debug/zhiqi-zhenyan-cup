@@ -19,22 +19,28 @@
    "output_sha": "6458c995fa996c7266a518fbf2fb497b71ecd5b8ec027837882646bcc56e562a"
   },
   {
+   "script": "scripts/topo_views.py",
+   "output": "assets/topo_views.json",
+   "script_sha": "8585dc3b0e4f420e76373e4e9208c42f55c54bc8c80be3895bdfde6c60918537",
+   "output_sha": "aa4733d8f2b55c305610a2b66e1b52e76e4e90316964ae24ad947180c7ceccbc"
+  },
+  {
    "script": "scripts/build_html.py",
    "output": "assets/真言品茗杯_展开线稿三维.html",
-   "script_sha": "65a87923ec57bfb4f58dfec587c68cc6a7e012ebd58333b764ed231e5918f553",
-   "output_sha": "d8613fb1a9159897982598f629e0cd67fdf574faa9bd824b18598690e7858353"
+   "script_sha": "248f24f21726cc992b158a18c4a88454ece3c279944b7530f475a43c8a33eed2",
+   "output_sha": "9acf3ad1d1fe18c71f55d0bd815ab97f5746e13f0143403c0c19ffb0b3f303f6"
   },
   {
    "script": "scripts/verify.js",
    "output": "assets/verify.json",
-   "script_sha": "dfa4e0895e3c19b0dc8cb70b23d7c580b21910d34053c47f9999b409385f9071",
-   "output_sha": "fb30824d75e245215e25421b59c94647dc65684d5a2d1564be498678ad6c3fcb"
+   "script_sha": "74fb0edd6291928e3774f5921f376096208b0c8903b84d17b1c1b93e745dc4ce",
+   "output_sha": "731f22ec9ad90fcf7f7581c6a5b3339b5f5295e4178fd0a3eff9b7cb0ec98eca"
   },
   {
    "script": "scripts/eval_cup.py",
    "output": "assets/eval.json",
-   "script_sha": "a78202741b64e13cdaa6bc835a986af652e4a53c995f36540f0afa1c524f7480",
-   "output_sha": "5f367249fab80514efd7b9a7e15c3a865e6d3266e3f4c503dbc95e2a0f490149"
+   "script_sha": "04ffc10aacac3c8186af5c6c84e3101a52c6677f1bcabeefd10673b2807d1283",
+   "output_sha": "e64c85f952e7df77fd544aec857dd217a3dd373337538d047e24f783dacb0a65"
   }
  ],
  "gates": [
@@ -59,6 +65,14 @@
    "verdict": "PASS"
   },
   {
+   "name": "SVG 纯矢量且零外链",
+   "verdict": "PASS"
+  },
+  {
+   "name": "四视图线段数与完整边集一致",
+   "verdict": "PASS"
+  },
+  {
    "name": "检验侧独立（不读施工产物）",
    "verdict": "PASS"
   },
@@ -71,7 +85,7 @@
    "verdict": "PASS"
   }
  ],
- "pass_n": 8,
- "check_n": 8,
+ "pass_n": 10,
+ "check_n": 10,
  "verdict": "PASS"
 }
